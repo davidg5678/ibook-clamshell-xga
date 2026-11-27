@@ -1,6 +1,6 @@
 # Context dump: iBook G3 clamshell XGA project
 
-*Written 2026-11-27 to resume this work in a new chat. Read this whole file first.*
+*Written 2026-11-27 to resume this work in a new chat, **before fix 10**. Superseded: Mac OS X now works (fix 10); see [HANDOFF.md](HANDOFF.md) and [docs/WRITEUP.md](docs/WRITEUP.md) §4.12–4.17. The user preferences in §1 still apply.*
 *Deeper references in the repo: `HANDOFF.md` (procedures, checksums, rebuild commands) and `docs/WRITEUP.md` (full technical reference and history).*
 
 ---

@@ -1,6 +1,6 @@
 # iBook G3 clamshell → XGA (1024×768): project writeup
 
-*Status as of 2026-11-27. Mac OS 9 works at 1024×768 in millions of colours, with QuickDraw 3D/RAVE acceleration (Bugdom runs). Mac OS X is the open item: its root cause is found (§4.10) and the fix is built. See [HANDOFF.md](../HANDOFF.md) for current state and next steps.*
+*Status as of 2026-11-27. Mac OS 9 works at 1024×768 in millions of colours, with QuickDraw 3D/RAVE acceleration (Bugdom runs). **Mac OS X 10.4 now runs at 1024×768 from the ROM driver alone (fix 10, §4.16)**, with Apple's stock `ATIDriver` on disk. Open items: Mac OS X sleep/wake, the accelerator kext, and an instant power-off after crashed boots. See [HANDOFF.md](../HANDOFF.md).*
 
 ---
 
@@ -179,7 +179,7 @@ A photo of the OS X screen showed correct geometry, but speckle and horizontal s
 
 **Result: Mac OS 9 is perfect at 1024×768, millions of colours, with acceleration.**
 
-### 4.9 Fix 6 (built, not yet flashed): weak imports
+### 4.9 Fix 6: weak imports
 
 Apple's OS X build (1.0b58) imports the same 38 functions as b32 but marks **all of them weak**; b32's are strong. A missing strong import makes the OS X loader reject a driver. All 38 imports in the ROM ndrv's loader section are now marked weak. Combined with the rename, every OS X version should have to use the ROM driver.
 
@@ -187,7 +187,7 @@ Apple's OS X build (1.0b58) imports the same 38 functions as b32 but marks **all
 
 **Fallback:** `out/osx_driver/ATIDriver`, a Tiger-only patch of the 1.0b58 bundle with the same panel changes and the name `ATY,RageMXGA`.
 
-### 4.10 Fix 7 (built, not yet flashed): the real Mac OS X blocker
+### 4.10 Fix 7: the ROM driver's age check
 
 OS X's kernel log said:
 
@@ -205,7 +205,7 @@ OS X's IONDRV rejects ROM drivers it considers too old by this field. Mac OS 9 i
 
 **Result:** the driver was accepted, but Mac OS X **powered off** at "Login Window Application Started". It did the same with the patched 1.0b58 bundle, and in Safe Mode.
 
-### 4.11 Fix 8 (built, not yet flashed): undo the rename
+### 4.11 Fix 8: undo the rename
 
 Mac OS X's IOGraphics applies a Mach64 VRAM quirk keyed on the device name.
 - **`ATY,RageM_Lp`:** the kernel logged `vram [91800000:00400000]`, the real 4 MB in the big-endian aperture.
@@ -216,6 +216,73 @@ With a live driver, the graphics system's use of that range at login is the like
 **Fix 8:** restores the stock name in the FCode and the ndrv, and relies on the 2026 PEF timestamp to make the ROM driver newer than any AppleNDRV copy.
 
 **Package:** `out/xga_fix6_main_only/`. **Fallback:** the Tiger bundle patch, now built with `--keep-name`.
+
+**Result:** still no Mac OS X. The kernel log no longer said "too old" and `kextstat` showed `com.apple.driver.ndrv.ATY,RageM_Lp (9.9.9)`, so the ROM driver loaded. The machine still died at about "Login Window Application Started" (the rename wasn't the cause after all, or wasn't the only one).
+
+### 4.12 Isolating the failure (no firmware changes)
+
+The failure looked like a power fault: no panic text, the hard disk spun down, and `/var/log/system.log` ended in NUL bytes. A series of tests narrowed it:
+
+| Test | Result | Conclusion |
+|---|---|---|
+| Stock recovery ROM (Command+Power) + patched 1.0b58 on disk | same power-off | not specific to the ROM's 1.0b32 |
+| LED backlight board unplugged | same | not the backlight |
+| `/etc/ttys` console → `getty` (no loginwindow/WindowServer) | `login:` appeared, then a **freeze with the screen lit** | WindowServer not needed; a hard hang, the power-off was a side effect |
+| `ATIRagePro.kext` removed | same | not the accelerator |
+| Ethernet driver removed | same | the network messages before the freeze were coincidence |
+| Logger in single-user (`dmesg`, `kextstat`, `ps` saved every second, then `sh /etc/rc`) | in single-user the graphics stack isn't loaded at all; the freeze followed the moment it was | **the trigger is the display driver starting** |
+
+Single-user mode never loads `IOGraphicsFamily`/`IONDRVSupport` (no `kextd`), which is why it was always stable. A remote kernel debugger (KDP, via a small Python client) was set up, but Command+Power never entered the debugger on this machine, even when nothing was frozen.
+
+### 4.13 Bisection with Tiger driver variants (fixes 8b, 9b)
+
+**Fix 8b** = fix 8 with the ROM driver's PEF date left at `0x000146C7`, so Mac OS X rejects it and always uses the disk driver. Variants of Tiger's 1.0b58 with subsets of the XGA changes (`patch_osx_atidriver.py --only/--skip`) were then installed from single-user mode, one per boot:
+
+| Variant | XGA changes applied | Result |
+|---|---|---|
+| A | none | boots 800×600 |
+| J | geometry + clock | boots 800×600 (1024×768 not offered: mode lists unchanged) |
+| **F** | **all except the panel-control word** | **boots 1024×768, millions of colours** |
+| C | panel-control word only | boots 800×600 |
+| B | all | hangs |
+
+**The panel-control word `0x00030274` hangs Mac OS X when combined with the 1024×768 mode.** Apple's 12.1" value `0x00830274` works. (Fix 3 had copied `0x0003…` from Apple's XGA-class records while chasing noise that turned out to be the wiring, §4.8.) The FCode keeps `0x00030274` for the firmware's own setup; Open Firmware and Mac OS 9 are fine with either.
+
+**Fix 9** put `0x00830274` back into the ROM driver's 12.1" records. Mac OS X then stopped at the same point with a black rectangle on screen instead of powering off. **Fix 9b** (fix 9 with the old PEF date) plus variant F on disk gave a working Tiger at 1024×768, and made it possible to test ROM-driver builds from disk: `tools/make_b32_bundle.py` places the ROM's 1.0b32 into `ATIDriver` in 1.0b58's slot (loader section moved to the end and zero-padded so the container keeps 1.0b58's length). **Variant K** (fix 9's driver from disk) reproduced the failure.
+
+### 4.14 The panic log: physical register addresses
+
+The black rectangle is Mac OS X's panic dialog drawn while the display hardware is in an unexpected state; the "freezes" were kernel panics. After a successful boot, `/Library/Logs/panic.log` held one:
+
+```
+Unresolved kernel trap(cpu 0): 0x300 - Data access DAR=0x917FFCE0 PC=0x0404DDC0
+Kernel loadable modules in backtrace: com.apple.driver.ndrv.ATY,RageM_Lp.0x40507bc(9.9.9)@0x404c000
+```
+
+- The kext address is the PEF container; the code section is at `+0x5C0`. With that base every backtrace return address follows a `bl`. The chain runs from `DoDriverIO` (`kInitializeCommand`) to the 32-bit register-read helper at code `0x17E4`, faulting at `0x1800` (`lwzx`).
+- `0x917FFCE0` = BAR0 `0x91000000` + `0x7FFC00` (little-endian register block) + `0xE0` (`CONFIG_CHIP_ID`): a **physical** address. DSISR `0x40000000` = no translation.
+- The register base (driver globals `+0x52C` = `+0x1C` + `0x7FFC00`) comes from the routine at code `0x3634`, which returns `ExpMgrConfigReadLong(entry, 0x10)`, i.e. BAR0 straight from PCI config space. Mac OS 9 maps I/O 1:1, so that works there; Mac OS X does not map it.
+- Tiger's 1.0b58 replaced that routine with a lookup (its code `0x3980`) that matches the `assigned-addresses` entry for register `0x10` and returns the corresponding **logical** address from `AAPL,address`. That is the 132-instruction insertion the b32/b58 code diff showed at this spot.
+
+### 4.15 The register-base fix (variant N)
+
+The routine at code `0x3634` (25 instructions) was rewritten: `RegistryPropertyGet(entry, "AAPL,address", buf[0x28], &size)`, return `buf[0]`; if that fails, fall back to the original config-space read. It uses the same import glue (`0xFCA8`) the driver already uses to read `AAPL,address` elsewhere. On this machine `AAPL,address` is `1724d000 1824d000 17186000`, in the same order as `assigned-addresses` (BAR0, ROM, BAR at `0x18`), so entry 0 is BAR0.
+
+**Variant N** (K + this fix, from disk) booted Mac OS X to the desktop at 1024×768.
+
+### 4.16 Fix 10: ROM-only Mac OS X
+
+**Fix 10** = fix 9 + the register-base fix in the ROM driver, with the 2026 PEF date. Its driver code and data are byte-identical to variant N's. Flashed, with Apple's **stock** `ATIDriver` on disk: **Mac OS X 10.4 boots to the desktop at 1024×768 from the ROM driver alone** (no "too old" in the kernel log).
+
+**Package:** `out/xga_fix10_main_only/`.
+
+### 4.17 Still open
+
+- **Sleep/wake under Mac OS X** fails (the machine powers off or dies on wake) with both F (1.0b58) and N (1.0b32). Not yet tested with the stock driver.
+- **Instant power-off at startup:** after a crashed boot, the next Mac OS X start shows the Apple logo, a black rectangle, and powers off; a PRAM reset cures it. One ROM dump taken afterwards showed no saved panic info in NVRAM, but its timing relative to the PRAM reset is uncertain.
+- **`ATIRagePro.kext`** has been disabled since the tests (moved to `/System/Library/ATIRagePro.kext.off`).
+- **Mac OS 9 on fix 10** (both changes also affect its driver) needs a recheck.
+- The driver now reports the panel as `LG 12.1",LVDS` (key 8; it was `Samsung 12.1"` with the original panel). All five 12.1" records carry identical XGA values, so this is harmless.
 
 
 ---
@@ -243,11 +310,12 @@ With a live driver, the graphics system's use of that range at login is the like
 |---|---|
 | `0x5A1` | `nameInfoStr` (renamed in fix 5, restored to `ATY,RageM_Lp` in fix 8) |
 | `0x5C0` | version `1.0b32` → `9.9.9 final` |
-| records keys 3,4,5,6,8 (`0x1EB4 + key·0x5C`) | `+0x34` `0x2A`→`0x2B`, `+0x38` 800→1024, `+0x3C` 600→768, `+0x40` 4000→6500, `+0x48` `0x00830274`→`0x00030274`, `+0x50` `0x2E`→`0x2F`. `+0x58` unchanged |
+| records keys 3,4,5,6,8 (`0x1EB4 + key·0x5C`) | `+0x34` `0x2A`→`0x2B`, `+0x38` 800→1024, `+0x3C` 600→768, `+0x40` 4000→6500, `+0x50` `0x2E`→`0x2F`. `+0x48` panel-control word **kept** at `0x00830274` (fix 9; `0x00030274` hangs Mac OS X). `+0x58` unchanged |
 | EDIDs `0x1CB4`, `0x1D34`, `0x1DB4`, `0x1E34` | DTD → 1024×768@60 / 65 MHz; checksum made valid |
 | mode lists for keys 3,4,5,6,8 | `{640:0x403, 800:0x407}` → `{800:0x403, 1024:0x407}` |
 | loader section | all 38 imports weak (fix 6) |
-| PEF container header `+0x10` | `dateTimeStamp` `0x000146C7` → `0xE72E7880` (fix 7; OS X "ROM ndrv too old" check) |
+| PEF container header `+0x10` | `dateTimeStamp` `0x000146C7` → `0xE72E7880` (fix 7; OS X "ROM ndrv too old" check). Builds with `--old-ndrv-date` keep `0x000146C7` (fixes 8b/9b, for testing disk drivers) |
+| **code** `0x3634…0x3697` | register-base routine: BAR0 from PCI config (physical) → `AAPL,address[0]` (logical), config read as fallback (fix 10) |
 
 **Container:**
 - LZSS re-compressed, still smaller than the original, so it fits.
@@ -266,9 +334,11 @@ With a live driver, the graphics system's use of that range at login is the like
   - safe-mode Forth edits;
   - file Adler-32 recomputed.
 
-### 5.3 Mac OS X bundle patch (fallback)
+### 5.3 Mac OS X bundle patches (testing only; not needed with fix 10)
 
-`tools/patch_osx_atidriver.py` makes the same record, EDID and mode-list edits to the 1.0b58 ndrv inside Tiger's `ATIDriver`, plus the name change. Only 110 bytes change, all inside that driver's data section. The file size and all PEF offsets are unchanged.
+- `tools/patch_osx_atidriver.py` makes the record, EDID and mode-list edits to the 1.0b58 ndrv inside Tiger's `ATIDriver` (optionally the name change). `--only=`/`--skip=` select change groups (`geom`, `clock`, `ctrl`, `edid`, `lists`). Variant F (`--skip=ctrl`) is a working Tiger-only alternative to fix 10.
+- `tools/make_b32_bundle.py` puts a ROM build's 1.0b32 into `ATIDriver` in place of 1.0b58 (`--fix-regbase`, `--disable-control=`).
+- Results and checksums for every variant: [out/osx_driver_variants/README.md](../out/osx_driver_variants/README.md).
 
 ---
 
@@ -279,6 +349,10 @@ With a live driver, the graphics system's use of that range at login is the like
 - **FCode `b(constant)` takes the literal *before* the token.** Misreading this briefly suggested the firmware and driver used different register maps.
 - **The prediction emulator had a `pick-data` bug.** It compared the wrong field and picked "Onyx" in one scenario. Fixed by following the Forth exactly.
 - **Rule out the physical layer early.** Much of the "noise" investigation (fixes 3 and 5, in part) was chasing what turned out to be the LVDS harness at 65 MHz. Whether the PLL `0x2A` flag matters at all is unknown now that the wiring is fixed.
+- **A power-off isn't always a power fault.** The Mac OS X "power-offs" and "freezes" were kernel panics whose dialog was drawn as a black rectangle. `/Library/Logs/panic.log`, written on the next successful boot, held the exact faulting instruction. Look for it first.
+- **Old ndrvs assume Mac OS 9's 1:1 I/O mapping.** Anything that reads a BAR from config space and dereferences it will fault under Mac OS X; use `AAPL,address`.
+- **Bisect with cheap iterations.** Testing drivers from disk (with a ROM whose own driver Mac OS X rejects) replaced a flash per experiment with a file copy.
+- **Don't copy values from other panels' records without a reason.** The panel-control word change (fix 3) was made to chase noise that was really the wiring, and it later turned out to hang Mac OS X.
 - **Every flash was main-image-only after the 4.1.7 upgrade**, so the stock recovery image was always intact. Combined with before/after dumps, that made the iteration safe.
 
 ---
@@ -292,7 +366,10 @@ With a live driver, the graphics system's use of that range at login is the like
 | `tools/verify_xga_rom.py` | Independent verifier (ROM-faithful Adler-32 and LZSS decoder, diff confinement, FCode and PEF checks) |
 | `tools/build_updater.py` | Builds Apple-updater packages (`safe`/`full`, `patched`/`stock` app, optional version bump) |
 | `tools/predict_full_update.py` | Emulates the Forth `build-image`/`update-firmware` against a dump and writes the expected ROM |
-| `tools/patch_osx_atidriver.py` | Patches Mac OS X's `ATIDriver` bundle (fallback) |
+| `tools/patch_osx_atidriver.py` | Patches Tiger's 1.0b58 in `ATIDriver`; `--only`/`--skip` change groups for bisection |
+| `tools/make_b32_bundle.py` | Puts the ROM's 1.0b32 into `ATIDriver` for testing from disk; `--fix-regbase`, `--disable-control`; its `fix_regbase()` is also used by the ROM build |
+| `tools/kdp_client.py` | Minimal Kernel Debugging Protocol client for a PPC Mac OS X kernel (UDP 41139) |
+| `out/ibook_scripts/xga.sh` | iBook-side helper for single-user mode: logging (`cap`/`done`), driver installs (`drv X`), accelerator/Ethernet/debug toggles |
 | `tools/macpkg.py` | MacBinary, resource forks, NDIF/ADC, HFS reader |
 | `tools/detok.py` | FCode detokenizer |
 | `tools/ppcdis.py` | PowerPC disassembler (Homebrew capstone) |
