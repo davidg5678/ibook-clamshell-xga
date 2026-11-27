@@ -1,0 +1,5 @@
+*.bin binary
+*.hex binary
+*.img binary
+*.pdf binary
+ATIDriver binary

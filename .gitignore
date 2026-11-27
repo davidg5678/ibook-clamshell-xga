@@ -1,0 +1,6 @@
+# personal / machine-identifying originals (pristine dumps, raw logs, photos)
+private/
+# OS / tool junk
+.DS_Store
+__pycache__/
+*.pyc
