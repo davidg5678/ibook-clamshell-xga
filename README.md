@@ -6,12 +6,13 @@ Patches to the iBook G3 clamshell's NewWorld BootROM (`PowerBook2,1`, ATI Rage M
 |---|---|
 | Open Firmware / startup screen | ✅ 1024×768 |
 | Mac OS 9 | ✅ 1024×768, millions of colours, acceleration |
-| Mac OS X 10.4 | ❌ No driver loads yet. Fix 6 (weak imports) is built but not yet flashed. |
+| Mac OS X 10.4 | ❌ In progress. Fix 7 got the ROM driver accepted; the rename then broke Mac OS X's VRAM quirk (power-off at login). Fix 8 (stock name + 2026 timestamp) is flashed and **still powers off at login**; under investigation. |
 | Panther / Leopard | Untested. The aim is a ROM-only fix that covers them. |
 
 ## Documents
 
-- **[HANDOFF.md](HANDOFF.md):** current state, the next step, open questions and rebuild commands. **Start here.**
+- **[CONTEXT_DUMP.md](CONTEXT_DUMP.md):** complete context for resuming in a new chat. **Start here.**
+- **[HANDOFF.md](HANDOFF.md):** current state, the next step, open questions and rebuild commands.
 - **[docs/WRITEUP.md](docs/WRITEUP.md):** the full story and technical reference: ROM format, how the driver picks panels and modes, Apple's updater internals, every change made, mistakes and lessons.
 - [ibook_g3_clamshell_xga_resolution_upgrade_handoff.md](ibook_g3_clamshell_xga_resolution_upgrade_handoff.md): the original brief. **Superseded**; most of its assumptions turned out not to apply (see the writeup, §3).
 - `Configblk_2.5.15-1.pdf`: Apple's Sys-Config block reference.
@@ -28,7 +29,7 @@ private/                           (git-ignored) pristine dumps, raw logs, photo
 iBook_FWUpdate_4.1.7.smi.bin       Apple's iBook Firmware Update 4.1.7 (source of the updater packages)
 out/
   clamshell_xga.bin                current patched 1 MB ROM image (+ _build.log listing every byte edit)
-  xga_fix4_main_only/              NEXT TO FLASH: 4.1.7f5, main image only, adds weak imports for Mac OS X
+  xga_fix6_main_only/              NEXT TO FLASH (fix 8): 4.1.7f5, main image only, stock device name + 2026 PEF timestamp
   full_4.1.7_xga/                  one-step 3.1.2 -> 4.1.7 + XGA (genuine Apple flow, all regions)
   restore_stock_4.1.7/             put Apple's stock 4.1.7 back (patched app accepts a same-version reinstall)
   osx_driver/ATIDriver             fallback: patched Mac OS X 10.4 ATIDriver bundle executable

@@ -1,0 +1,41 @@
+applying groups: geom, clock, ctrl, lists
+input osx commands results/ATIDriver 4694810 bytes, sha1 0520da2d6a857f80f3a67640206e603d196c5125
+RageM_Lp ndrv at file 0xa6490, data section packed 0x26bc -> 0x2f54
+  version 0100603a
+  keeping nameInfoStr ATY,RageM_Lp (stock device name)
+    data+0x200c          0000002a -> 0000002b         Sharp 12.1",LVDS mode ID
+    data+0x2010          00000320 -> 00000400         Sharp 12.1",LVDS width
+    data+0x2014          00000258 -> 00000300         Sharp 12.1",LVDS height
+    data+0x2018          00000fa0 -> 00001964         Sharp 12.1",LVDS pixel clock
+    data+0x2028          0000002e -> 0000002f         Sharp 12.1",LVDS timing ID
+    data+0x2020          00830274 -> 00030274         Sharp 12.1",LVDS panel-control word
+    data+0x2068          0000002a -> 0000002b         Samsung 12.1",LVDS mode ID
+    data+0x206c          00000320 -> 00000400         Samsung 12.1",LVDS width
+    data+0x2070          00000258 -> 00000300         Samsung 12.1",LVDS height
+    data+0x2074          00000fa0 -> 00001964         Samsung 12.1",LVDS pixel clock
+    data+0x2084          0000002e -> 0000002f         Samsung 12.1",LVDS timing ID
+    data+0x207c          00830274 -> 00030274         Samsung 12.1",LVDS panel-control word
+    data+0x20c4          0000002a -> 0000002b         Sanyo 12.1",LVDS mode ID
+    data+0x20c8          00000320 -> 00000400         Sanyo 12.1",LVDS width
+    data+0x20cc          00000258 -> 00000300         Sanyo 12.1",LVDS height
+    data+0x20d0          00000fa0 -> 00001964         Sanyo 12.1",LVDS pixel clock
+    data+0x20e0          0000002e -> 0000002f         Sanyo 12.1",LVDS timing ID
+    data+0x20d8          00830274 -> 00030274         Sanyo 12.1",LVDS panel-control word
+    data+0x2120          0000002a -> 0000002b         IBM 12.1",LVDS mode ID
+    data+0x2124          00000320 -> 00000400         IBM 12.1",LVDS width
+    data+0x2128          00000258 -> 00000300         IBM 12.1",LVDS height
+    data+0x212c          00000fa0 -> 00001964         IBM 12.1",LVDS pixel clock
+    data+0x213c          0000002e -> 0000002f         IBM 12.1",LVDS timing ID
+    data+0x2134          00830274 -> 00030274         IBM 12.1",LVDS panel-control word
+    data+0x21d8          0000002a -> 0000002b         LG 12.1",LVDS mode ID
+    data+0x21dc          00000320 -> 00000400         LG 12.1",LVDS width
+    data+0x21e0          00000258 -> 00000300         LG 12.1",LVDS height
+    data+0x21e4          00000fa0 -> 00001964         LG 12.1",LVDS pixel clock
+    data+0x21f4          0000002e -> 0000002f         LG 12.1",LVDS timing ID
+    data+0x21ec          00830274 -> 00030274         LG 12.1",LVDS panel-control word
+    data+0x12a4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 3 mode list #19 -> 800/1024x768(default)
+    data+0x12c4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 4 mode list #20 -> 800/1024x768(default)
+    data+0x12e4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 5 mode list #21 -> 800/1024x768(default)
+    data+0x1304  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 6 mode list #22 -> 800/1024x768(default)
+    data+0x134c  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 8 mode list #24 -> 800/1024x768(default)
+output out/osx_driver_variants/XGADRV/DRV_H.BIN sha1 ddaedec778f09088da5169b5de765b2f06b391f1 (same size, only the RageM_Lp data section changed)

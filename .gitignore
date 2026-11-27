@@ -4,3 +4,6 @@ private/
 .DS_Store
 __pycache__/
 *.pyc
+
+# test driver variants (4.7 MB each, rebuildable: see out/osx_driver_variants/README.md)
+out/osx_driver_variants/XGADRV/

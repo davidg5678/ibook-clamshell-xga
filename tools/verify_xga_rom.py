@@ -165,14 +165,21 @@ def main(orig_p, new_p):
     check((st, en) == (ost, oen) and len(pef_n) == len(pef_o), f'ndrv blob position/length unchanged ({len(pef_n):#x})')
     pn, po = R.PEF(pef_n), R.PEF(pef_o)
     check(pn.secs == po.secs, 'PEF section headers identical')
-    check(pn.raw(0) == po.raw(0), 'PEF code section byte-identical')
+    import make_b32_bundle as MB
+    cn, co_ = pn.raw(0), po.raw(0)
+    fixw = b''.join(struct.pack('>I', w) for w in MB.regbase_fix_words())
+    check(cn[:0x3634] == co_[:0x3634] and cn[0x3698:] == co_[0x3698:] and cn[0x3634:0x3698] == fixw,
+          'PEF code identical except the register-base routine at code+0x3634 (AAPL,address fix)')
     ln, lo_ = bytearray(pn.raw(2)), bytearray(po.raw(2))
     nl, ns = struct.unpack('>II', lo_[24:32]); so = 56 + 24 * nl
     weak_ok = all(ln[so + 4 * k] == lo_[so + 4 * k] | 0x80 for k in range(ns))
     for k in range(ns):
         ln[so + 4 * k] = lo_[so + 4 * k]
     check(weak_ok and ln == lo_, f'PEF loader section identical except all {ns} imports marked weak')
-    check(pef_n[:pn.secs[2]['off']] == pef_o[:po.secs[2]['off']], 'PEF container header + section table identical')
+    check(pef_n[:0x10] + pef_n[0x14:pn.secs[2]['off']] == pef_o[:0x10] + pef_o[0x14:po.secs[2]['off']],
+          'PEF container header + section table identical (except dateTimeStamp)')
+    ts_n, ts_o = struct.unpack('>I', pef_n[0x10:0x14])[0], struct.unpack('>I', pef_o[0x10:0x14])[0]
+    check(ts_o == 0x000146C7 and ts_n >= 0xBAF7BD88, f'PEF dateTimeStamp {ts_o:#010x} -> {ts_n:#010x} (passes Mac OS X ROM-ndrv age check)')
     dn, do = pn.data(1), po.data(1)
     check(len(dn) == pn.secs[1]['unpacked'], f'data section unpacks to {len(dn):#x}')
     dd = [i for i in range(len(dn)) if dn[i] != do[i]]
@@ -186,14 +193,15 @@ def main(orig_p, new_p):
         reach = key in (0, 1, 2, 3, 4, 5, 6, 8)
         if reach:
             lcw = struct.unpack('>I', dn[r + 0x48:r + 0x4c])[0]
-            check((mode, w, h, clk, tid, lcw, dn[r + 0x58]) == (0x2b, 1024, 768, 6500, 0x2f, 0x00030274, do[r + 0x58]),
+            lcw0 = struct.unpack('>I', do[r + 0x48:r + 0x4c])[0]   # panel-control word kept (fix 9)
+            check((mode, w, h, clk, tid, lcw, dn[r + 0x58]) == (0x2b, 1024, 768, 6500, 0x2f, lcw0, do[r + 0x58]),
                   f'reachable panel key {key} {nm:22s} -> {w}x{h} {clk / 100:.2f} MHz mode {mode:#x} edid {ep:#x}')
     for e in (0x1b34, 0x1bb4, 0x1c34, 0x1cb4, 0x1d34, 0x1db4, 0x1e34):
         ed = dn[e:e + 128]
         check(sum(ed) % 256 == 0 and ' 1024x768 ' in R.edid_dtd_str(ed[54:72]),
               f'EDID@{e:#x} valid: {R.edid_dtd_str(ed[54:72])}')
-    check(dn[0x5a0:0x5ad] == b'\x0cATY,RageMXGA', 'driver nameInfoStr = ATY,RageMXGA')
-    check(img[0x6552c:0x6553a] == b'\x12\x0cATY,RageMXGA', 'firmware device-name = ATY,RageMXGA')
+    check(dn[0x5a0:0x5ad] == b'\x0cATY,RageM_Lp' and img[0x6552c:0x6553a] == b'\x12\x0cATY,RageM_Lp',
+          'device name and driver nameInfoStr both stock ATY,RageM_Lp (keeps the Mac OS X VRAM quirk)')
     check(dn[0x598:0x59c] == b'mtej' and dn[0x5c0:0x5c4] == bytes.fromhex('09998000') and do[0x5c0:0x5c4] == bytes.fromhex('01006032'),
           'DriverDescription version raised 1.0b32 -> 9.9.9 final (outranks disk-based drivers)')
     ids = struct.unpack('>28H', dn[0xE18:0xE18 + 56]); pp, lists = 0xE54, []

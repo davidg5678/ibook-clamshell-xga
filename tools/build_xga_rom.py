@@ -95,7 +95,8 @@ def patch_fcode(img):
     # device name: Mac OS X's AppleNDRV/ATIDriver.bundle (and any Mac OS 9 disk driver)
     # claims the chip by this name and replaces the ROM driver; a name nobody else
     # claims forces both OSes to use the patched ROM driver.
-    P(0x6552c, b'\x12\x0c' + b'ATY,RageM_Lp', b'\x12\x0c' + NEW_DEVICE_NAME, 'device-name ATY,RageM_Lp -> ' + NEW_DEVICE_NAME.decode())
+    if NEW_DEVICE_NAME != b'ATY,RageM_Lp':
+        P(0x6552c, b'\x12\x0c' + b'ATY,RageM_Lp', b'\x12\x0c' + NEW_DEVICE_NAME, 'device-name ATY,RageM_Lp -> ' + NEW_DEVICE_NAME.decode())
     new_chk = sum(img[FCODE_HDR + 8:FCODE_HDR + ln]) & 0xffff
     put(img, FCODE_HDR + 2, struct.pack('>H', chk), struct.pack('>H', new_chk), 'FCode header checksum')
 
@@ -106,7 +107,14 @@ def patch_fcode(img):
 REC_BASE, REC_SIZE = 0x1eb4, 0x5c       # panel records in ndrv data section
 EDID_SPAN = (0x1693, 0x18b7)            # packed pidata bytes holding the 12.1" EDIDs
 EDIDS_121 = (0x1cb4, 0x1d34, 0x1db4, 0x1e34)
-NEW_DEVICE_NAME = b'ATY,RageMXGA'          # same length as ATY,RageM_Lp; no AppleNDRV/OS 9 driver claims it
+# Device name.  Fix 5 renamed it to ATY,RageMXGA so no AppleNDRV driver could claim
+# the chip -- but Mac OS X's IOGraphics also keys a Mach64 VRAM quirk on the name:
+# with the rename it took the whole 16 MB BAR as VRAM ("vram [91000000:01000000]",
+# overlapping the register block at +0x7FFC00) and the machine powered off at login.
+# Back to the stock name; the 2026 PEF timestamp makes the ROM driver newer than
+# any AppleNDRV copy instead.
+NEW_DEVICE_NAME = b'ATY,RageM_Lp'
+PEF_TIMESTAMP = 0xe72e7880                # 2026-11-27 00:00 UTC (Mac epoch); was 0x000146C7
 DRIVER_VERSION = '09998000'             # NumVersion 9.9.9 final (was 01 00 60 32 = 1.0b32)
 XGA_DTD = bytes.fromhex('641900404100263018883600')   # first 12 bytes, VESA 1024x768@60
 
@@ -140,9 +148,12 @@ def patch_ndrv(img):
         nm = data[r:r + 0x32].split(b'\0')[0].decode()
         for fo, old, new, what in ((0x34, 0x2a, 0x2b, 'mode ID'), (0x38, 800, 1024, 'width'),
                                     (0x3c, 600, 768, 'height'), (0x40, 4000, 6500, 'pixel clock'),
-                                    (0x50, 0x2e, 0x2f, 'timing ID'),
-                                    (0x48, 0x00830274, 0x00030274, 'panel-control word (Apple XGA value)')):
+                                    (0x50, 0x2e, 0x2f, 'timing ID')):
             put(newdata, r + fo, struct.pack('>I', old), struct.pack('>I', new), f'{nm} {what}')
+        # record +0x48 (panel-control word) stays at the 12.1" value 0x00830274 (fix 9):
+        # with the XGA value 0x00030274 the driver hard-hangs Mac OS X as it starts
+        # (bisected with Tiger 1.0b58 variants: everything but this change boots at
+        # 1024x768 millions).  The FCode keeps 0x00030274 for the firmware's own setup.
         # record +0x58 (sets PLL reg 0x2A bit 7, code 0x84FC) is left at this board's
         # 12.1" value: the firmware never touches PLL 0x2A and gives a clean picture,
         # while clearing it (fix 3) left the driver's picture noisy.
@@ -173,7 +184,8 @@ def patch_ndrv(img):
     # "ATY,RageM_Lp" on disk would replace this patched ROM driver.
     dd = 0x598
     assert data[dd:dd + 4] == b'mtej' and data[dd + 8:dd + 21] == b'\x0cATY,RageM_Lp'
-    put(newdata, dd + 9, b'ATY,RageM_Lp', NEW_DEVICE_NAME, 'TheDriverDescription nameInfoStr -> ' + NEW_DEVICE_NAME.decode())
+    if NEW_DEVICE_NAME != b'ATY,RageM_Lp':
+        put(newdata, dd + 9, b'ATY,RageM_Lp', NEW_DEVICE_NAME, 'TheDriverDescription nameInfoStr -> ' + NEW_DEVICE_NAME.decode())
     put(newdata, dd + 0x28, bytes.fromhex('01006032'), bytes.fromhex(DRIVER_VERSION),
         'TheDriverDescription version 1.0b32 -> 9.9.9 final')
 
@@ -275,7 +287,23 @@ def patch_ndrv(img):
         if not newpef[o] & 0x80:
             newpef[o] |= 0x80
     log(f'  loader: {nsym} imported symbols marked weak (Mac OS X loader compatibility)')
+    # PEF container dateTimeStamp: Apple's ROM build has a bogus 0x000146C7 (1904).
+    # Mac OS X's IONDRV rejects it ("ROM ndrv for <name> is too old (0x000146c7)")
+    # and falls back to the boot framebuffer.  Give it a 2026 timestamp, newer
+    # than any driver Apple shipped for this chip (Tiger's 1.0b58 = 0xBAF7BD88).
+    assert struct.unpack('>I', newpef[0x10:0x14])[0] == 0x000146C7
+    newpef[0x10:0x14] = struct.pack('>I', PEF_TIMESTAMP)
+    log(f'  PEF dateTimeStamp 0x000146C7 -> {PEF_TIMESTAMP:#010x} (Mac OS X "ROM ndrv too old" check)')
     newpef[ds['off']:ds['off'] + ds['packed']] = raw
+    # Register base (fix 10): the routine at code 0x3634 returned BAR0 read from PCI
+    # config space, a PHYSICAL address.  Mac OS 9 maps I/O 1:1 so that works; Mac OS X
+    # doesn't map it, and the driver's first register read (CONFIG_CHIP_ID at
+    # 0x917FFCE0) took a data-access fault -> kernel panic in kInitialize.  Tiger's
+    # 1.0b58 uses the logical address from AAPL,address instead; so does this now,
+    # falling back to the config read if the property is missing.
+    import make_b32_bundle as MB
+    newpef[:] = MB.fix_regbase(bytes(newpef))
+    log('  code+0x3634: register base = AAPL,address[0] (logical BAR0) instead of physical config BAR0')
     nchg = 0
     for co, b in enumerate(newpef):
         if b != pef[co]:
@@ -333,4 +361,8 @@ def main(src, dst):
 
 
 if __name__ == '__main__':
+    # --old-ndrv-date: keep Apple's 1904 PEF timestamp so Mac OS X rejects the ROM
+    # driver ("too old") and uses the ATIDriver.bundle on disk instead (driver testing).
+    if '--old-ndrv-date' in sys.argv[3:]:
+        PEF_TIMESTAMP = 0x000146C7
     main(sys.argv[1], sys.argv[2])

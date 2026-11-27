@@ -1,0 +1,11 @@
+applying groups: lists
+input osx commands results/ATIDriver 4694810 bytes, sha1 0520da2d6a857f80f3a67640206e603d196c5125
+RageM_Lp ndrv at file 0xa6490, data section packed 0x26bc -> 0x2f54
+  version 0100603a
+  keeping nameInfoStr ATY,RageM_Lp (stock device name)
+    data+0x12a4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 3 mode list #19 -> 800/1024x768(default)
+    data+0x12c4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 4 mode list #20 -> 800/1024x768(default)
+    data+0x12e4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 5 mode list #21 -> 800/1024x768(default)
+    data+0x1304  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 6 mode list #22 -> 800/1024x768(default)
+    data+0x134c  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 8 mode list #24 -> 800/1024x768(default)
+output out/osx_driver_variants/XGADRV/DRV_E.BIN sha1 f06ceadfc53518481420ddc0f4509ddaeafa0607 (same size, only the RageM_Lp data section changed)

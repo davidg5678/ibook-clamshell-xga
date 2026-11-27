@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Patch Mac OS X's ATI display-driver bundle for the XGA clamshell.
 
-    python3 -I tools/patch_osx_atidriver.py <original ATIDriver> <patched ATIDriver>
+    python3 -I tools/patch_osx_atidriver.py <original ATIDriver> <patched ATIDriver> [--keep-name]
 
 The file is /System/Library/Extensions/AppleNDRV/ATIDriver.bundle/Contents/MacOS/ATIDriver
 (Mac OS X 10.4): 49 concatenated PEF ndrvs, each matched to a device by its
@@ -11,6 +11,12 @@ so nothing in the stock bundle matches and Mac OS X runs without a driver.
 This renames the bundle's RageMobility_L 1.0b58 ndrv to ATY,RageMXGA and applies
 the same panel changes as the ROM driver (panel records, built-in EDIDs, P1
 per-panel mode lists).  Every PEF keeps its exact size and offset.
+
+Bisection switches (for finding which change hangs Mac OS X):
+    --skip=GROUPS   leave these change groups at Apple's values
+    --only=GROUPS   apply only these groups
+  groups: geom (mode ID, width, height, timing ID), clock (pixel clock),
+          ctrl (panel-control word +0x48), edid (built-in EDID DTDs), lists (P1 mode lists)
 """
 import hashlib, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,7 +32,12 @@ def put(buf, off, old, new, what):
     print(f'    data+{off:#06x}  {old.hex():>16} -> {new.hex():<16} {what}')
 
 
-def main(src, dst):
+GROUPS = ('geom', 'clock', 'ctrl', 'edid', 'lists')
+FIELD_GROUP = {0x34: 'geom', 0x38: 'geom', 0x3c: 'geom', 0x40: 'clock', 0x50: 'geom', 0x48: 'ctrl'}
+
+
+def main(src, dst, keep_name=False, skip=frozenset()):
+    print('applying groups:', ', '.join(g for g in GROUPS if g not in skip) or '(none)')
     d = bytearray(open(src, 'rb').read())
     print('input', src, len(d), 'bytes, sha1', hashlib.sha1(d).hexdigest())
     starts = [i for i in range(0, len(d) - 12, 0x10) if d[i:i + 12] == b'Joy!peffpwpc']
@@ -45,7 +56,10 @@ def main(src, dst):
 
     dd = data.find(b'mtej\x00\x00\x00\x00\x0c' + OLD)
     print('  version', data[dd + 0x28:dd + 0x2c].hex())
-    put(new, dd + 9, OLD, NEW, 'nameInfoStr')
+    if not keep_name:
+        put(new, dd + 9, OLD, NEW, 'nameInfoStr')
+    else:
+        print('  keeping nameInfoStr ATY,RageM_Lp (stock device name)')
 
     rb = data.find(b'Sharp 14.1",LVDS')
     for key in (3, 4, 5, 6, 8):
@@ -55,9 +69,10 @@ def main(src, dst):
         for fo, old, nv, what in ((0x34, 0x2a, 0x2b, 'mode ID'), (0x38, 800, 1024, 'width'), (0x3c, 600, 768, 'height'),
                                   (0x40, 4000, 6500, 'pixel clock'), (0x50, 0x2e, 0x2f, 'timing ID'),
                                   (0x48, 0x00830274, 0x00030274, 'panel-control word')):
-            put(new, r + fo, struct.pack('>I', old), struct.pack('>I', nv), f'{nm} {what}')
+            if FIELD_GROUP[fo] not in skip:
+                put(new, r + fo, struct.pack('>I', old), struct.pack('>I', nv), f'{nm} {what}')
         ep = struct.unpack('>I', data[r + 0x54:r + 0x58])[0]
-        if ep:
+        if ep and 'edid' not in skip:
             assert data[ep:ep + 8] == bytes.fromhex('00ffffffffffff00')
             put(new, ep + 54, data[ep + 54:ep + 66], XGA_DTD, f'EDID@{ep:#x} DTD -> 1024x768@60')
             cs = (-sum(new[ep:ep + 127])) & 0xff
@@ -74,6 +89,8 @@ def main(src, dst):
         idx = ids.index((key << 8) | 0xff)
         l0, n = lists[idx]
         assert n == 2
+        if 'lists' in skip:
+            continue
         put(new, l0 + 0x10, struct.pack('>IIII', 0x29, 0x403, 0x2a, 0x407), struct.pack('>IIII', 0x2a, 0x403, 0x2b, 0x407),
             f'panel key {key} mode list #{idx} -> 800/1024x768(default)')
 
@@ -91,4 +108,12 @@ def main(src, dst):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    opts = sys.argv[3:]
+    skip = set()
+    for o in opts:
+        if o.startswith('--skip='):
+            skip |= set(o[7:].split(','))
+        elif o.startswith('--only='):
+            skip |= set(GROUPS) - set(o[7:].split(','))
+    assert skip <= set(GROUPS), f'unknown group in {skip}'
+    main(sys.argv[1], sys.argv[2], keep_name='--keep-name' in opts, skip=frozenset(skip))

@@ -27,8 +27,7 @@ input  original/clamshellmacrom.hex
     0x64008    1000000029 -> 100000ffff   mode1 ID -> 0xFFFF (skipped by mode lookup)
     0x6400e            a7 -> a6           mode count 2 -> 1 (value t8af)
     0x63f5c    1000830274 -> 1000030274   LCD panel-control word 0x00830274 -> 0x00030274 (t8a5, Apple XGA value)
-    0x6552c  120c4154592c526167654d5f4c70 -> 120c4154592c526167654d584741 device-name ATY,RageM_Lp -> ATY,RageMXGA
-    0x63842          23a0 -> 217b         FCode header checksum
+    0x63842          23a0 -> 21b6         FCode header checksum
 
 [2] Mac OS ndrv RageMobility_L
   panel records (key = index returned by panel-ID sensing):
@@ -49,37 +48,31 @@ input  original/clamshellmacrom.hex
     0x02004      00000258 -> 00000300     Sharp 12.1",LVDS height
     0x02008      00000fa0 -> 00001964     Sharp 12.1",LVDS pixel clock
     0x02018      0000002e -> 0000002f     Sharp 12.1",LVDS timing ID
-    0x02010      00830274 -> 00030274     Sharp 12.1",LVDS panel-control word (Apple XGA value)
     0x02058      0000002a -> 0000002b     Samsung 12.1",LVDS mode ID
     0x0205c      00000320 -> 00000400     Samsung 12.1",LVDS width
     0x02060      00000258 -> 00000300     Samsung 12.1",LVDS height
     0x02064      00000fa0 -> 00001964     Samsung 12.1",LVDS pixel clock
     0x02074      0000002e -> 0000002f     Samsung 12.1",LVDS timing ID
-    0x0206c      00830274 -> 00030274     Samsung 12.1",LVDS panel-control word (Apple XGA value)
     0x020b4      0000002a -> 0000002b     Sanyo 12.1",LVDS mode ID
     0x020b8      00000320 -> 00000400     Sanyo 12.1",LVDS width
     0x020bc      00000258 -> 00000300     Sanyo 12.1",LVDS height
     0x020c0      00000fa0 -> 00001964     Sanyo 12.1",LVDS pixel clock
     0x020d0      0000002e -> 0000002f     Sanyo 12.1",LVDS timing ID
-    0x020c8      00830274 -> 00030274     Sanyo 12.1",LVDS panel-control word (Apple XGA value)
     0x02110      0000002a -> 0000002b     IBM 12.1",LVDS mode ID
     0x02114      00000320 -> 00000400     IBM 12.1",LVDS width
     0x02118      00000258 -> 00000300     IBM 12.1",LVDS height
     0x0211c      00000fa0 -> 00001964     IBM 12.1",LVDS pixel clock
     0x0212c      0000002e -> 0000002f     IBM 12.1",LVDS timing ID
-    0x02124      00830274 -> 00030274     IBM 12.1",LVDS panel-control word (Apple XGA value)
     0x021c8      0000002a -> 0000002b     LG 12.1",LVDS mode ID
     0x021cc      00000320 -> 00000400     LG 12.1",LVDS width
     0x021d0      00000258 -> 00000300     LG 12.1",LVDS height
     0x021d4      00000fa0 -> 00001964     LG 12.1",LVDS pixel clock
     0x021e4      0000002e -> 0000002f     LG 12.1",LVDS timing ID
-    0x021dc      00830274 -> 00030274     LG 12.1",LVDS panel-control word (Apple XGA value)
     0x01294  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 3 mode list #19: 640/800(default) -> 800/1024x768(default)
     0x012b4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 4 mode list #20: 640/800(default) -> 800/1024x768(default)
     0x012d4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 5 mode list #21: 640/800(default) -> 800/1024x768(default)
     0x012f4  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 6 mode list #22: 640/800(default) -> 800/1024x768(default)
     0x0133c  00000029000004030000002a00000407 -> 0000002a000004030000002b00000407 panel key 8 mode list #24: 640/800(default) -> 800/1024x768(default)
-    0x005a1  4154592c526167654d5f4c70 -> 4154592c526167654d584741 TheDriverDescription nameInfoStr -> ATY,RageMXGA
     0x005c0      01006032 -> 09998000     TheDriverDescription version 1.0b32 -> 9.9.9 final
     0x01cea  7017200031581c2028801400 -> 641900404100263018883600 EDID@0x1cb4 DTD1 -> 1024x768@60 65 MHz
     0x01d33            37 -> 39           EDID@0x1cb4 checksum (orig invalid)
@@ -99,14 +92,16 @@ input  original/clamshellmacrom.hex
       now: 65.00 MHz 1024x768 htotal 1344 vtotal 806 hfp 24 hsync 136 vfp 3 vsync 6 refresh 60.00 Hz
     pidata: re-encoded ops 90-91 (packed 0x28c-0x28f) for change at data+0x5c1
   loader: 38 imported symbols marked weak (Mac OS X loader compatibility)
-  ndrv container bytes changed: 574 (container size unchanged, 0x136d0)
+  PEF dateTimeStamp 0x000146C7 -> 0xe72e7880 (Mac OS X "ROM ndrv too old" check)
+  code+0x3634: register base = AAPL,address[0] (logical BAR0) instead of physical config BAR0
+  ndrv container bytes changed: 650 (container size unchanged, 0x136d0)
 
 [3] recompress + rebuild
-  compressed 0x5bf35 bytes (original 0x5d11b, budget A 0x70400)
+  compressed 0x5bf4c bytes (original 0x5d11b, budget A 0x70400)
   adler32 boot block fc5a6722
-  adler32 image A    a7370e28
-  adler32 image B    60e4e5c5
+  adler32 image A    8fb83301
+  adler32 image B    ddc80aad
   adler32 sys-config 2bd83413
 
 output out/clamshell_xga.bin
-  sha1 02fd899d52913d8604bdc528bb29afdf4164cc4d  size 0x100000
+  sha1 f89efc04446f6efcf193c7ceffaf77de32048861  size 0x100000

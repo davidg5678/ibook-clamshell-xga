@@ -1,6 +1,6 @@
 # iBook G3 clamshell → XGA (1024×768): project writeup
 
-*Status as of 2026-11-27. Mac OS 9 works at 1024×768 in millions of colours, with QuickDraw 3D/RAVE acceleration (Bugdom runs). Mac OS X is the open item. See [HANDOFF.md](../HANDOFF.md) for current state and next steps.*
+*Status as of 2026-11-27. Mac OS 9 works at 1024×768 in millions of colours, with QuickDraw 3D/RAVE acceleration (Bugdom runs). Mac OS X is the open item: its root cause is found (§4.10) and the fix is built. See [HANDOFF.md](../HANDOFF.md) for current state and next steps.*
 
 ---
 
@@ -183,7 +183,40 @@ A photo of the OS X screen showed correct geometry, but speckle and horizontal s
 
 Apple's OS X build (1.0b58) imports the same 38 functions as b32 but marks **all of them weak**; b32's are strong. A missing strong import makes the OS X loader reject a driver. All 38 imports in the ROM ndrv's loader section are now marked weak. Combined with the rename, every OS X version should have to use the ROM driver.
 
+**Result on the iBook:** startup behaved better (no noise or crash), but OS X still ran on the boot framebuffer at 256 colours. Weak imports were not the blocker.
+
 **Fallback:** `out/osx_driver/ATIDriver`, a Tiger-only patch of the 1.0b58 bundle with the same panel changes and the name `ATY,RageMXGA`.
+
+### 4.10 Fix 7 (built, not yet flashed): the real Mac OS X blocker
+
+OS X's kernel log said:
+
+```
+ROM ndrv for ATY,RageMXGA is too old (0x000146c7)
+```
+
+It had logged the same about `ATY,RageM_Lp` on every boot since the machine had OS X. The value is the **PEF container header `dateTimeStamp`** (bytes `0x10–0x13`). Apple's ROM build of RageMobility_L has a bogus `0x000146C7`, about 23 hours after the 1904 Mac epoch. Real drivers carry real dates: Tiger's 1.0b58 has `0xBAF7BD88` (2003), and the ROM's own Rage128 ndrv has `0xB3F9AF76`.
+
+OS X's IONDRV rejects ROM drivers it considers too old by this field. Mac OS 9 ignores it.
+
+**Fix:** set the timestamp to `0xE72E7880` (2026-11-27). It's a 4-byte header field with no checksum, so it's an in-place edit. With the rename, no disk driver competes, so every OS X version should now load the patched ROM driver.
+
+**Package:** `out/xga_fix5_main_only/` (since removed).
+
+**Result:** the driver was accepted, but Mac OS X **powered off** at "Login Window Application Started". It did the same with the patched 1.0b58 bundle, and in Safe Mode.
+
+### 4.11 Fix 8 (built, not yet flashed): undo the rename
+
+Mac OS X's IOGraphics applies a Mach64 VRAM quirk keyed on the device name.
+- **`ATY,RageM_Lp`:** the kernel logged `vram [91800000:00400000]`, the real 4 MB in the big-endian aperture.
+- **`ATY,RageMXGA`:** it logged `vram [91000000:01000000]`, the whole 16 MB BAR, which includes the register block at `+0x7FFC00`.
+
+With a live driver, the graphics system's use of that range at login is the likely cause of the power-off.
+
+**Fix 8:** restores the stock name in the FCode and the ndrv, and relies on the 2026 PEF timestamp to make the ROM driver newer than any AppleNDRV copy.
+
+**Package:** `out/xga_fix6_main_only/`. **Fallback:** the Tiger bundle patch, now built with `--keep-name`.
+
 
 ---
 
@@ -201,19 +234,20 @@ Apple's OS X build (1.0b58) imports the same 38 functions as b32 but marks **all
 | `0x63FE6…0x63FF8` | mode sizes → 1024×768 |
 | `0x64002` / `0x64008` / `0x6400E` | mode 0 ID `0x2A`→`0x2B`; mode 1 ID → `0xFFFF` (skipped); mode count 2→1 |
 | `0x63F5C` | panel-control word `t8a5` `0x00830274` → `0x00030274` |
-| `0x6552C` | `device-name` `ATY,RageM_Lp` → `ATY,RageMXGA` |
+| `0x6552C` | `device-name` (renamed to `ATY,RageMXGA` in fix 5, **restored** to `ATY,RageM_Lp` in fix 8) |
 | `0x63842` | FCode checksum recomputed |
 
 **ndrv `RageMobility_L 1.0b32`, data-section offsets:**
 
 | Offset | Change |
 |---|---|
-| `0x5A1` | `nameInfoStr` → `ATY,RageMXGA` |
+| `0x5A1` | `nameInfoStr` (renamed in fix 5, restored to `ATY,RageM_Lp` in fix 8) |
 | `0x5C0` | version `1.0b32` → `9.9.9 final` |
 | records keys 3,4,5,6,8 (`0x1EB4 + key·0x5C`) | `+0x34` `0x2A`→`0x2B`, `+0x38` 800→1024, `+0x3C` 600→768, `+0x40` 4000→6500, `+0x48` `0x00830274`→`0x00030274`, `+0x50` `0x2E`→`0x2F`. `+0x58` unchanged |
 | EDIDs `0x1CB4`, `0x1D34`, `0x1DB4`, `0x1E34` | DTD → 1024×768@60 / 65 MHz; checksum made valid |
 | mode lists for keys 3,4,5,6,8 | `{640:0x403, 800:0x407}` → `{800:0x403, 1024:0x407}` |
 | loader section | all 38 imports weak (fix 6) |
+| PEF container header `+0x10` | `dateTimeStamp` `0x000146C7` → `0xE72E7880` (fix 7; OS X "ROM ndrv too old" check) |
 
 **Container:**
 - LZSS re-compressed, still smaller than the original, so it fits.
