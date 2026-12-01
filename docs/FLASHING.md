@@ -68,4 +68,4 @@ The startup screen should now be sharp at 1024×768.
 | Ethernet MAC, NVRAM | No |
 | Anything on disk | No |
 
-How the updater was modified, and why it's safe: [WRITEUP.md §2.4 and §4.2](WRITEUP.md#24-apples-firmware-updater).
+How the updater was modified, and why it's safe: [WRITEUP.md §2.4](WRITEUP.md#24-updater-package) (and how Apple's updater works, §3.4).

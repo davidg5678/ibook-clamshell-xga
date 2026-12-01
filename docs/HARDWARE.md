@@ -24,7 +24,7 @@ The panel has to fit the clamshell's bezel and lid, and its connector differs fr
 
 The driver reads the panel-ID lines from the panel connector and picks one of its built-in panel records (Sharp, Samsung, Sanyo, IBM, LG 12.1"; Apple 14.1"). Unknown codes fall back to the Samsung 12.1" record.
 
-The firmware gives **every** 12.1" record the same XGA values. So it doesn't matter which record a new panel and harness happen to select: this setup senses as `LG 12.1",LVDS`, and the original panel sensed as `Samsung 12.1"`. Details: [WRITEUP.md §2.3](WRITEUP.md#23-how-the-ndrv-chooses-the-panel-and-modes).
+The firmware gives **every** 12.1" record the same XGA values. So it doesn't matter which record a new panel and harness happen to select: this setup senses as `LG 12.1",LVDS`, and the original panel sensed as `Samsung 12.1"`. Details: [WRITEUP.md §2.3](WRITEUP.md#33-how-the-ndrv-chooses-the-panel-and-modes).
 
 ## The wiring lesson: shield the LVDS pairs
 

@@ -41,7 +41,7 @@ The build is deterministic. It checks every output against [SHA1SUMS](SHA1SUMS) 
 
 ## What it changes
 
-All edits are same-size, in place, and checked against the original bytes. Details are in [WRITEUP.md §5](docs/WRITEUP.md#5-final-list-of-changes).
+All edits are same-size, in place, and checked against the original bytes. Details are in [WRITEUP.md §2](docs/WRITEUP.md#2-what-the-firmware-changes).
 
 - **Open Firmware display FCode:** the panel is 1024×768 with VESA timing at 65 MHz, so the startup screen and early boot run at XGA.
 - **Mac OS display driver** (`RageMobility_L` in ROM):
