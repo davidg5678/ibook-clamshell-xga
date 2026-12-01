@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Independent verification of a patched clamshell XGA BootROM.
 
-    python3 -I tools/verify_xga_rom.py original/clamshellmacrom.hex out/clamshell_xga.bin
+    python3 -I tools/verify_xga_rom.py input/iBook_FWUpdate_4.1.7.smi.bin out/clamshell_xga.bin
+
+The first argument is the same input given to build_xga_rom.py (Apple's .smi or a
+4.1.7f4 dump).
 
 Re-derives everything from the two files only:
   * boot-block Adler-32 check re-implemented from the ROM's own routine (0x50C)
@@ -13,6 +16,7 @@ Re-derives everything from the two files only:
 import io, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import romlib as R
+import base_rom as B
 import detok
 
 fails = []
@@ -92,7 +96,7 @@ def ranges(idx, gap=16):
 
 
 def main(orig_p, new_p):
-    o = open(orig_p, 'rb').read()
+    o, _ = B.load(orig_p)
     n = open(new_p, 'rb').read()
     print('== file')
     check(len(n) == 0x100000, f'size {len(n):#x}')

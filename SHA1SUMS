@@ -1,0 +1,17 @@
+# SHA-1 of the input and of every file tools/build_all.py produces.
+# The build is deterministic: identical hashes mean an identical package.
+# input: Apple's "iBook Firmware Update 4.1.7" (MacBinary .smi), see docs/FLASHING.md
+a3c3ab825a778cca322a93d3887d844cfcb37143  input/iBook_FWUpdate_4.1.7.smi.bin
+# XGA ROM and the flashable package (v1.0, fix 10)
+92d8b9716349af0ad29bf0ed1328c32806b39527  out/clamshell_xga.bin
+acab0d8386fd7d5fd552627209e9db1631794a40  out/xga_package/iBook Firmware.bin
+40470cfb2a071e5aa4814c2ab255795197970a2b  out/xga_package/iBook Firmware Updater.bin
+b7ab074f392e0df1ed39a21c580b311c748d9f0c  out/xga_package/iBook Firmware Update XGA.img
+706844a58eda12c27ebd4c315980d753a272cbac  out/xga_package/expected_rom.bin
+# Undo: Apple's stock 4.1.7, reinstallable on a 4.1.7f4 machine
+c9a2b64e0f7eac12dd9ca262f1bafce06de730dc  out/restore_stock_4.1.7/iBook Firmware Restore stock 4.1.7.img
+09f4db2226b9df4fb4cb0a8c76608ecb75d93524  out/restore_stock_4.1.7/iBook Firmware Updater.bin
+0fd361af4d6b0e976681bc68ab3728563f4625e4  out/restore_stock_4.1.7/iBook Firmware.bin
+# Reference and test builds
+14f2e224acdfd6fa207d7defbc0f5082e1700cf2  out/stock_4.1.7f4.bin
+c3165ee8b0f501e99f3d895a628cfc14c23b0e51  out/clamshell_xga_diskdrv.bin

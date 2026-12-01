@@ -67,7 +67,7 @@ ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlg
 Pipe a local script into the old Mac's shell:
 
 ```bash
-ssh ibook 'sh -s' < out/ibook_scripts/xga_check.sh
+ssh ibook 'sh -s' < ibook/xga_check.sh
 ```
 
 Copying files: `scp` in OpenSSH 9+ uses the SFTP protocol by default, which Tiger's server supports. If it fails, add `-O` for the legacy protocol: `scp -O file ibook:`.

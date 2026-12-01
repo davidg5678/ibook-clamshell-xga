@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Turn Apple's "iBook Firmware Update 4.1.7" into an XGA firmware updater.
 
-    python3 -I tools/build_updater.py iBook_FWUpdate_4.1.7.smi.bin \
-        original/clamshellmacrom.hex out/clamshell_xga.bin out/updater
+    python3 -I tools/build_updater.py input/iBook_FWUpdate_4.1.7.smi.bin \
+        input/iBook_FWUpdate_4.1.7.smi.bin out/clamshell_xga.bin out/updater safe patched 000417F5
+
+The second argument is the ROM the XGA build was made from (the same .smi, or a
+4.1.7f4 dump); arguments after the output folder: safe|full, patched|stock, version bump.
 
 How Apple's updater works (reverse-engineered from the .smi):
   * "iBook Firmware Updater" (Mac OS 9 app) validates the "iBook Firmware"
@@ -35,6 +38,7 @@ import binascii, hashlib, os, struct, sys, zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import macpkg as M
+import base_rom as B
 
 SECTION_NAMES = ['boot block', 'recovery image (0x8000)', 'main image (0x80000)',
                  'sys-config', 'test data', 'nvram']
@@ -103,7 +107,7 @@ def main(smi_p, orig_p, xga_p, outdir, mode='safe', app_mode='patched', bump=Non
     os.makedirs(outdir, exist_ok=True)
     smi = open(smi_p, 'rb').read()
     print('updater', smi_p, 'sha1', hashlib.sha1(smi).hexdigest())
-    orig = open(orig_p, 'rb').read()
+    orig, _ = B.load(orig_p)
     xga = open(xga_p, 'rb').read()
     assert len(orig) == len(xga) == 0x100000
 
@@ -135,7 +139,7 @@ def main(smi_p, orig_p, xga_p, outdir, mode='safe', app_mode='patched', bump=Non
     for s in secs[:3]:
         assert fw[s['pos']:s['pos'] + s['actual']] == orig[s['off']:s['off'] + s['actual']], \
             f"{SECTION_NAMES[s['i']]} in updater differs from your ROM dump"
-    print('  updater payload is byte-identical to original/clamshellmacrom.hex')
+    print('  updater payload is byte-identical to the base ROM')
     t = forth_build(bytes(fw), secs, hdr['fill'], orig)
     for s in secs[:3]:
         assert t[s['off']:s['off'] + s['size']] == orig[s['off']:s['off'] + s['size']]

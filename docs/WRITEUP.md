@@ -1,6 +1,8 @@
 # iBook G3 clamshell → XGA (1024×768): project writeup
 
-*Status as of 2026-11-27. Mac OS 9 works at 1024×768 in millions of colours, with QuickDraw 3D/RAVE acceleration (Bugdom runs). **Mac OS X 10.4 now runs at 1024×768 from the ROM driver alone (fix 10, §4.16)**, with Apple's stock `ATIDriver` on disk. Open items: Mac OS X sleep/wake, the accelerator kext, and an instant power-off after crashed boots. See [HANDOFF.md](../HANDOFF.md).*
+*This is the full story and technical reference. To flash an iBook, see [FLASHING.md](FLASHING.md); to build or change the firmware, see [DEVELOPING.md](DEVELOPING.md).*
+
+**Result (v1.0 = fix 10):** Open Firmware, Mac OS 9 and Mac OS X 10.4 all run the panel at 1024×768 from the patched BootROM alone. Mac OS 9 has millions of colours and QuickDraw 3D/RAVE acceleration (Bugdom runs); Mac OS X has 32-bit colour and 2D acceleration (`ATIRagePro.kext`), with Apple's stock `ATIDriver` on disk. Open: Mac OS X sleep/wake (§4.17).
 
 ---
 
@@ -11,7 +13,7 @@
 - **New panel:** **Samsung LTN121X1-L02**, 12.1" 1024×768. Single-channel 18-bit LVDS, 65 MHz typical, 1344×806 total timing.
 - **Operating systems:** Mac OS 9.x, Mac OS X 10.4.11 Tiger (Darwin 8.11.0). Panther and Leopard (after a planned G4 upgrade) are wanted too.
 
-The starting brief ([ibook_g3_clamshell_xga_resolution_upgrade_handoff.md](../ibook_g3_clamshell_xga_resolution_upgrade_handoff.md)) proposed diffing the clamshell ROM against a "Snow" iBook ROM, searching for `03 20 02 58`-style tables, and flashing with flashrom. Nearly all of that turned out not to apply (§3).
+The project's starting brief proposed diffing the clamshell ROM against a "Snow" iBook ROM, searching for `03 20 02 58`-style tables, and flashing with flashrom. Nearly all of that turned out not to apply (§3).
 
 ---
 
@@ -24,7 +26,7 @@ Everything below was reverse-engineered from the dumps and verified against them
 | Range | Contents |
 |---|---|
 | `0x00000–0x03F00` | **Boot block**: PowerPC reset/hwinit code, image selection, Adler-32 routine (`0x50C`), LZSS loader (`0x82D0`) |
-| `0x03F00–0x03F80` | **Sys-config** (signature `C99C`): product ID, build version, clocks, RAM config (see `Configblk_2.5.15-1.pdf`) |
+| `0x03F00–0x03F80` | **Sys-config** (signature `C99C`): product ID, build version, clocks, RAM config (described in Apple's *Boot Flash System Configuration Block* spec, v2.5.15) |
 | `0x03F80–0x04000` | Test data / **Ethernet MAC address** |
 | `0x04000–0x08000` | **NVRAM** |
 | `0x08000–0x80000` | **Image A = "recovery" image** |
@@ -91,7 +93,7 @@ Found by disassembling the ndrv (capstone).
 
 ### 2.4 Apple's firmware updater
 
-From `iBook_FWUpdate_4.1.7.smi.bin`: MacBinary → self-mounting NDIF (ADC-compressed) → HFS volume.
+From Apple's *iBook Firmware Update 4.1.7* (`iBook_FWUpdate_4.1.7.smi.bin`): MacBinary → self-mounting NDIF (ADC-compressed) → HFS volume.
 
 - **`iBook Firmware Updater` (OS 9 app).**
   1. Validates the firmware file: the second line must read `\ 000417F4 20010320`.
@@ -101,7 +103,7 @@ From `iBook_FWUpdate_4.1.7.smi.bin`: MacBinary → self-mounting NDIF (ADC-compr
   - **Header:** file size, build version and date, and 6 sections (boot block, recovery, main, sys-config, test data, NVRAM).
   - **Checks:** whole-file Adler-32 (last 4 bytes), per-section Adler-32, platform word, AC power, and flash-allowed (programmer mode). It does **not** check the image-header `+0x50` bytes.
   - **`update-firmware`** flashes main, boot block, NVRAM, then recovery, in that order. The boot block section includes sys-config, rebuilt from a per-model table: `P1` is selected for this machine. MAC and NVRAM are copied from the current chip.
-  - Its payload is byte-identical to the 4.1.7f4 donor dump.
+  - Its boot block, recovery and main images are byte-identical to a clamshell running 4.1.7f4, which is why the build can start from the updater alone (`tools/base_rom.py`).
 
 ---
 
@@ -119,9 +121,11 @@ From `iBook_FWUpdate_4.1.7.smi.bin`: MacBinary → self-mounting NDIF (ADC-compr
 
 ## 4. Chronology
 
+Fix numbers count firmware builds; flashes 1 and 2 were fixes 1 and 2, and fix 10 is the released v1.0. (Some early package folders were numbered differently; `tools/build_all.py` now builds only the current one.)
+
 ### 4.1 First build, from the wrong ROM
 
-The initial dump (`original/clamshellmacrom.hex`) is **BootROM 4.1.7f4 (2001-03-20)**. The first patched image was built from it:
+The initial dump (`clamshellmacrom.hex`) is **BootROM 4.1.7f4 (2001-03-20)**. The first patched image was built from it:
 - FCode panel size, CRTC and clock changed for XGA.
 - ndrv panel records converted to XGA.
 - 12.1" EDIDs given an XGA timing.
@@ -142,7 +146,7 @@ The flash wrote the main image exactly. joevt's ROM dumper then showed the iBook
 
 The app's "firmware not updated" message was a **bug in the first app patch**. Making "equal" count as "newer" broke the post-flash success check. The fix was to patch the pre-flash dispatch branch at code `0x76E8` instead.
 
-The user chose to go to 4.1.7 properly rather than rebuild on 3.1.2.
+The decision was to move the machine to 4.1.7 properly rather than rebuild on 3.1.2.
 
 ### 4.4 Flash 2: full 4.1.7 + XGA
 
@@ -185,7 +189,7 @@ Apple's OS X build (1.0b58) imports the same 38 functions as b32 but marks **all
 
 **Result on the iBook:** startup behaved better (no noise or crash), but OS X still ran on the boot framebuffer at 256 colours. Weak imports were not the blocker.
 
-**Fallback:** `out/osx_driver/ATIDriver`, a Tiger-only patch of the 1.0b58 bundle with the same panel changes and the name `ATY,RageMXGA`.
+**Fallback:** a Tiger-only patch of the 1.0b58 bundle with the same panel changes and the name `ATY,RageMXGA` (`tools/patch_osx_atidriver.py`).
 
 ### 4.10 Fix 7: the ROM driver's age check
 
@@ -201,7 +205,6 @@ OS X's IONDRV rejects ROM drivers it considers too old by this field. Mac OS 9 i
 
 **Fix:** set the timestamp to `0xE72E7880` (2026-11-27). It's a 4-byte header field with no checksum, so it's an in-place edit. With the rename, no disk driver competes, so every OS X version should now load the patched ROM driver.
 
-**Package:** `out/xga_fix5_main_only/` (since removed).
 
 **Result:** the driver was accepted, but Mac OS X **powered off** at "Login Window Application Started". It did the same with the patched 1.0b58 bundle, and in Safe Mode.
 
@@ -215,7 +218,7 @@ With a live driver, the graphics system's use of that range at login is the like
 
 **Fix 8:** restores the stock name in the FCode and the ndrv, and relies on the 2026 PEF timestamp to make the ROM driver newer than any AppleNDRV copy.
 
-**Package:** `out/xga_fix6_main_only/`. **Fallback:** the Tiger bundle patch, now built with `--keep-name`.
+**Fallback:** the Tiger bundle patch, now built with `--keep-name`.
 
 **Result:** still no Mac OS X. The kernel log no longer said "too old" and `kextstat` showed `com.apple.driver.ndrv.ATY,RageM_Lp (9.9.9)`, so the ROM driver loaded. The machine still died at about "Login Window Application Started" (the rename wasn't the cause after all, or wasn't the only one).
 
@@ -274,14 +277,15 @@ The routine at code `0x3634` (25 instructions) was rewritten: `RegistryPropertyG
 
 **Fix 10** = fix 9 + the register-base fix in the ROM driver, with the 2026 PEF date. Its driver code and data are byte-identical to variant N's. Flashed, with Apple's **stock** `ATIDriver` on disk: **Mac OS X 10.4 boots to the desktop at 1024×768 from the ROM driver alone** (no "too old" in the kernel log).
 
-**Package:** `out/xga_fix10_main_only/`.
+This is the released firmware: `tools/build_all.py` builds it as `out/xga_package/`.
 
 ### 4.17 Still open
 
-- **Sleep/wake under Mac OS X** fails (the machine powers off or dies on wake) with both F (1.0b58) and N (1.0b32). Not yet tested with the stock driver.
-- **Instant power-off at startup:** after a crashed boot, the next Mac OS X start shows the Apple logo, a black rectangle, and powers off; a PRAM reset cures it. One ROM dump taken afterwards showed no saved panic info in NVRAM, but its timing relative to the PRAM reset is uncertain.
-- **`ATIRagePro.kext`** has been disabled since the tests (moved to `/System/Library/ATIRagePro.kext.off`).
-- **Mac OS 9 on fix 10** (both changes also affect its driver) needs a recheck.
+- **Sleep/wake under Mac OS X** fails: Sleep works, but on wake the machine ends up off. Seen with variants F and N and with fix 10 plus the stock disk driver, with and without a battery fitted. No panic is logged, and Tiger writes nothing about sleep to `system.log`. Mac OS 9 sleep/wake worked on earlier XGA builds. The next test is the stock recovery ROM (Command+Power) at 800×600 with the stock driver, to tell "the XGA changes break wake" apart from "this machine/4.1.7 never wakes under Mac OS X".
+- **Instant power-off at startup:** after a crashed boot, the next Mac OS X start showed the Apple logo, a black rectangle, and powered off; a PRAM reset cured it. It hasn't recurred since the startup panics were fixed. If it does, take a ROM dump from Mac OS 9 *before* any PRAM reset and look for `aapl,panic-info` in NVRAM.
+- **Mac OS 9 on fix 10** (both Mac OS X fixes also change its driver) needs a recheck; Mac OS 9 was last verified on fix 8.
+- **OpenGL** under Tiger is software-only. That isn't a firmware limit: Tiger ships no OpenGL driver for the Rage Pro/Mobility, only `ATIRagePro.kext` and `ATIRageProGA.plugin` for 2D.
+- **Panther / Leopard** are untested. Fix 10 is ROM-only, so it should apply as long as their `ATIDriver` doesn't outrank the ROM driver (version 9.9.9, 2026 PEF date).
 - The driver now reports the panel as `LG 12.1",LVDS` (key 8; it was `Samsung 12.1"` with the original panel). All five 12.1" records carry identical XGA values, so this is harmless.
 
 
@@ -338,7 +342,7 @@ The routine at code `0x3634` (25 instructions) was rewritten: `RegistryPropertyG
 
 - `tools/patch_osx_atidriver.py` makes the record, EDID and mode-list edits to the 1.0b58 ndrv inside Tiger's `ATIDriver` (optionally the name change). `--only=`/`--skip=` select change groups (`geom`, `clock`, `ctrl`, `edid`, `lists`). Variant F (`--skip=ctrl`) is a working Tiger-only alternative to fix 10.
 - `tools/make_b32_bundle.py` puts a ROM build's 1.0b32 into `ATIDriver` in place of 1.0b58 (`--fix-regbase`, `--disable-control=`).
-- Results and checksums for every variant: [out/osx_driver_variants/README.md](../out/osx_driver_variants/README.md).
+- Results and checksums for every variant: [DEVELOPING.md](DEVELOPING.md#driver-variants).
 
 ---
 
@@ -362,14 +366,20 @@ The routine at code `0x3634` (25 instructions) was rewritten: `RegistryPropertyG
 | Script | Purpose |
 |---|---|
 | `tools/romlib.py` | ROM layout, Adler-32, LZSS (decode and optimal encode), ndrv blob extraction, PEF and pidata (decode, exact-size encode, `repack_pidata`), EDID helpers |
-| `tools/build_xga_rom.py` | Builds `out/clamshell_xga.bin` from the 4.1.7f4 dump; asserts every old byte; writes a log |
+| `tools/build_all.py` | One command: builds, verifies and packages everything from Apple's updater, then checks `SHA1SUMS` |
+| `tools/base_rom.py` | Rebuilds the stock 4.1.7f4 ROM from Apple's updater (or checks a dump) |
+| `tools/build_xga_rom.py` | Builds `out/clamshell_xga.bin` from the stock ROM; asserts every old byte; writes a log |
 | `tools/verify_xga_rom.py` | Independent verifier (ROM-faithful Adler-32 and LZSS decoder, diff confinement, FCode and PEF checks) |
 | `tools/build_updater.py` | Builds Apple-updater packages (`safe`/`full`, `patched`/`stock` app, optional version bump) |
 | `tools/predict_full_update.py` | Emulates the Forth `build-image`/`update-firmware` against a dump and writes the expected ROM |
+| `tools/check_dump.py` | Identifies what a ROM dump holds (stock / XGA, builds, checksums) |
 | `tools/patch_osx_atidriver.py` | Patches Tiger's 1.0b58 in `ATIDriver`; `--only`/`--skip` change groups for bisection |
 | `tools/make_b32_bundle.py` | Puts the ROM's 1.0b32 into `ATIDriver` for testing from disk; `--fix-regbase`, `--disable-control`; its `fix_regbase()` is also used by the ROM build |
 | `tools/kdp_client.py` | Minimal Kernel Debugging Protocol client for a PPC Mac OS X kernel (UDP 41139) |
-| `out/ibook_scripts/xga.sh` | iBook-side helper for single-user mode: logging (`cap`/`done`), driver installs (`drv X`), accelerator/Ethernet/debug toggles |
+| `ibook/xga.sh` | iBook-side helper for single-user mode: logging (`cap`/`done`), driver installs (`drv X`), accelerator/Ethernet/debug toggles |
+| `ibook/xga_check.sh` | Read-only Mac OS X health check, usually run over SSH |
+| `tools/gputest/gputest.c` | Lists the OpenGL renderers and runs a short full-screen draw test under Tiger |
+| `tools/os9pack/mksit.py` | Packs a folder into an uncompressed StuffIt archive (keeps resource forks) for moving files to Mac OS 9 |
 | `tools/macpkg.py` | MacBinary, resource forks, NDIF/ADC, HFS reader |
 | `tools/detok.py` | FCode detokenizer |
 | `tools/ppcdis.py` | PowerPC disassembler (Homebrew capstone) |

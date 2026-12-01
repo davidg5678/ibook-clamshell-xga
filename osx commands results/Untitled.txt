@@ -1,5 +1,0 @@
-ioreg -l -w0 -n ATY,RageM_Lp > ~/Desktop/aty.txt; ioreg -l -w0 -c IONDRVFramebuffer >> ~/Desktop/aty.txt; system_profiler SPDisplaysDataType >> ~/Desktop/aty.txt
-
-grep -rl "ATY,RageM_Lp" /System/Library/Extensions /Library/Extensions /System/Library/CoreServices 2>/dev/null
-
-ls -la "<path from above>"

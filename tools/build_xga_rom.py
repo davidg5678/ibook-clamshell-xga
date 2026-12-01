@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Build an XGA (1024x768) BootROM for the iBook G3 clamshell (Rage Mobility, 4 MB).
 
-    python3 -I tools/build_xga_rom.py original/clamshellmacrom.hex out/clamshell_xga.bin
+    python3 -I tools/build_xga_rom.py input/iBook_FWUpdate_4.1.7.smi.bin out/clamshell_xga.bin
+
+The input is Apple's "iBook Firmware Update 4.1.7" (.smi) or a 1 MB dump of a
+clamshell running BootROM 4.1.7f4 (see base_rom.py).
 
 What it changes (all same-size, in place; every edit asserts the old bytes):
 
@@ -26,8 +29,8 @@ import hashlib, os, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import romlib as R
+import base_rom as B
 
-ORIG_SHA1 = 'b93e79e1a56e694fee9c8516781436c829d56a40'   # 4.1.7f4 donor dump, MAC masked (pristine: 13fcfba5...0254)
 log_lines = []
 
 
@@ -315,11 +318,9 @@ def patch_ndrv(img):
 
 # --------------------------------------------------------------------------
 def main(src, dst):
-    rom = bytearray(open(src, 'rb').read())
-    assert len(rom) == R.ROM_SIZE
-    sha = hashlib.sha1(rom).hexdigest()
-    log(f'input  {src}\n  sha1 {sha}')
-    assert sha == ORIG_SHA1, 'not the expected clamshell BootROM 4.1.7f4 dump'
+    base, kind = B.load(src)
+    rom = bytearray(base)
+    log(f'input  {src} ({kind})\n  stock 4.1.7f4 code regions sha1 {B.code_sha1(rom)}')
     for name, t, s, L, stored, calc in R.adler_regions(rom):
         log(f'  adler32 {name:10s} {s:#07x}+{L:#07x} stored {stored:08x} calc {calc:08x}')
         assert stored == calc

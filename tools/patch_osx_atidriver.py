@@ -5,12 +5,13 @@
 
 The file is /System/Library/Extensions/AppleNDRV/ATIDriver.bundle/Contents/MacOS/ATIDriver
 (Mac OS X 10.4): 49 concatenated PEF ndrvs, each matched to a device by its
-DriverDescription nameInfoStr.  The XGA BootROM names the display ATY,RageMXGA,
-so nothing in the stock bundle matches and Mac OS X runs without a driver.
+DriverDescription nameInfoStr.
 
-This renames the bundle's RageMobility_L 1.0b58 ndrv to ATY,RageMXGA and applies
-the same panel changes as the ROM driver (panel records, built-in EDIDs, P1
-per-panel mode lists).  Every PEF keeps its exact size and offset.
+This applies the ROM driver's panel changes (panel records, built-in EDIDs, P1
+per-panel mode lists) to the bundle's RageMobility_L 1.0b58 ndrv, for testing
+from disk.  Use --keep-name: the released firmware keeps the stock device name
+ATY,RageM_Lp.  Without it the ndrv is renamed ATY,RageMXGA, as fixes 5-7 did.
+Every PEF keeps its exact size and offset.  Not needed with the released firmware.
 
 Bisection switches (for finding which change hangs Mac OS X):
     --skip=GROUPS   leave these change groups at Apple's values
