@@ -26,7 +26,7 @@ It runs, in order:
 | Step | Script | Output |
 |---|---|---|
 | Rebuild Apple's stock ROM from the updater's payload | `base_rom.py` | `out/stock_4.1.7f4.bin` |
-| Patch it | `build_xga_rom.py` | `out/clamshell_xga.bin` + `_build.log` (every byte edit) |
+| Patch it | `build_xga_rom.py` | `out/clamshell_xga.bin` + `_build.log` (every byte edit), and its main image alone as `out/clamshell_xga_v1.0_main.bin` |
 | Independent check | `verify_xga_rom.py` | prints `RESULT: ALL CHECKS PASSED` |
 | Package (main image only, 4.1.7f5) | `build_updater.py … safe patched 000417F5` | `out/xga_package/` |
 | Package Apple's stock 4.1.7 as a reinstall | `build_updater.py … full patched` | `out/restore_stock_4.1.7/` |
@@ -52,6 +52,7 @@ python3 -I tools/build_updater.py input/iBook_FWUpdate_4.1.7.smi.bin input/iBook
 | `build_updater.py`, `macpkg.py` | Unpack Apple's updater (MacBinary → NDIF/ADC → HFS), patch the Forth flasher and the app, repack (MacBinary files plus a raw HFS image) |
 | `predict_full_update.py` | Emulates the updater's Forth (`build-image`, `update-firmware`) against a ROM to predict the chip afterwards |
 | `check_dump.py` | Identifies a dump's contents by region hash |
+| `make_flash_image.py` | Merges the XGA main image into a dump, for external programmers |
 | `make_b32_bundle.py` | Puts the ROM's driver into Tiger's `ATIDriver` for testing from disk. Its `fix_regbase()` is also used by the ROM build |
 | `patch_osx_atidriver.py` | Applies the panel changes to Tiger's own 1.0b58 driver, by change group |
 | `detok.py`, `ppcdis.py` | FCode detokenizer, PowerPC disassembler |

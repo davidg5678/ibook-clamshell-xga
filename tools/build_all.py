@@ -6,6 +6,8 @@
 Writes to out/:
   stock_4.1.7f4.bin            Apple's stock ROM, rebuilt from the updater (reference)
   clamshell_xga.bin            the XGA ROM (+ _build.log), checked by verify_xga_rom.py
+  clamshell_xga_v1.0_main.bin  its main image alone (0x80000-0xFFFFF, 512 KB), for external
+                               programmers: tools/make_flash_image.py merges it into a dump
   xga_package/                 the flashable XGA updater (main image only, version 4.1.7f5)
   restore_stock_4.1.7/         Apple's stock 4.1.7 update, accepted as a reinstall (undo)
   clamshell_xga_diskdrv.bin    (--diskdrv) test ROM whose driver Mac OS X rejects, so it
@@ -44,6 +46,7 @@ def main(smi, diskdrv):
     run('base_rom.py', smi, o('stock_4.1.7f4.bin'))
     run('build_xga_rom.py', smi, o('clamshell_xga.bin'))
     run('verify_xga_rom.py', smi, o('clamshell_xga.bin'))
+    open(o('clamshell_xga_v1.0_main.bin'), 'wb').write(open(o('clamshell_xga.bin'), 'rb').read()[0x80000:])
     # XGA: main image only, presented as 4.1.7f5.  Restore: Apple's genuine full
     # 4.1.7 update, with the app patched to accept a same-version reinstall.
     for name, rom, args in (('xga_package', 'clamshell_xga.bin', ('safe', 'patched', BUMP)),

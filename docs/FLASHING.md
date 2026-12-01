@@ -7,7 +7,7 @@ This guide takes a clamshell iBook from stock firmware to the XGA BootROM, and b
 - **An iBook G3 clamshell.** It was tested on the original iBook (`PowerBook2,1`). Apple's 4.1.7 update covers all clamshell variants (its sys-config table has `P1`, `P1_05` and `P1_1`), but variants other than the tested one are untested.
 - **Mac OS 9.1–9.2.2 booted from the internal disk.** Apple's updater only runs there.
 - **The AC adapter, plugged in.** The updater refuses to run without it. Don't interrupt a flash.
-- **The XGA package:** `iBook Firmware Updater` plus `iBook Firmware`, either as the disk image `iBook Firmware Update XGA.img` or as two MacBinary `.bin` files. Download it from the repository's Releases, or build it (`tools/build_all.py`, see the [README](../README.md#quick-start)).
+- **The XGA package** (`ibook-xga-v1.0.zip` from the repository's Releases, or `out/xga_package/` if you build it): `iBook Firmware Updater` plus `iBook Firmware`, either as the disk image `iBook Firmware Update XGA.img` or as two MacBinary `.bin` files. With an external flash programmer instead, see [below](#with-an-external-flash-programmer).
 - **Recommended:** a Mac OS 9 ROM dumping tool (we used joevt's), and a modern machine with Python 3 to run `tools/check_dump.py` on the dumps.
 
 **Getting files onto Mac OS 9.** A `.img` mounts with Disk Copy. The `.bin` files are MacBinary: decode them with StuffIt Expander, and put both decoded files in the **same folder**. Transfer through anything that doesn't strip resource forks, such as a USB stick or a network share. MacBinary itself carries the forks.
@@ -57,6 +57,20 @@ The startup screen should now be sharp at 1024×768.
 - **The main image won't boot:** hold **Command + Power until the long tone**. That boots Apple's untouched 4.1.7 **recovery image**, which the XGA package never writes. The boot ROM also falls back to the recovery image on its own if the main image's checksum is bad. From there, boot Mac OS 9 and flash again (XGA or restore).
 - **Undo completely:** the package `restore_stock_4.1.7/` is Apple's genuine 4.1.7 update, with the updater app patched to accept a reinstall on a machine that already reports 4.1.7f4. Flash it exactly like step 3. It rewrites the main image, boot block and recovery image with Apple's stock 4.1.7f4. Your MAC address and NVRAM are carried over, as in any Apple update.
 - **Last resort:** an external SPI/parallel flash programmer and your own `before.bin` dump.
+
+## With an external flash programmer
+
+If you have a programmer for the iBook's flash chip, you don't need Mac OS 9 or the updater:
+
+1. Read the chip and keep the dump (`before.bin`). Run `python3 -I tools/check_dump.py before.bin`: the boot block must be 4.1.7f4. If it isn't, install Apple's 4.1.7 update first (step 1), or write a 4.1.7f4 image with your MAC address carried over.
+2. Merge the XGA main image into **your own** dump:
+   ```bash
+   python3 -I tools/make_flash_image.py before.bin clamshell_xga_v1.0_main.bin xga_flash.bin
+   ```
+   Only `0x80000–0xFFFFF` changes. Your boot block, sys-config, MAC address, NVRAM and recovery image stay as they were. The result is exactly what the updater package would leave on the chip.
+3. Write `xga_flash.bin`, then check it with `tools/check_dump.py`.
+
+The release also has `clamshell_xga_v1.0_full.bin`, a complete 1 MB image (stock 4.1.7f4 plus the XGA main image). Its MAC address and NVRAM are blank (`0xFF`), so don't write it to a chip as is. It's there for reference and for comparing against.
 
 ## What the XGA package changes on your machine
 

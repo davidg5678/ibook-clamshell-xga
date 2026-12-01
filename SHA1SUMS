@@ -4,6 +4,7 @@
 a3c3ab825a778cca322a93d3887d844cfcb37143  input/iBook_FWUpdate_4.1.7.smi.bin
 # XGA ROM and the flashable package (v1.0, fix 10)
 92d8b9716349af0ad29bf0ed1328c32806b39527  out/clamshell_xga.bin
+230b5f3ffe677d09bde208cd2f61effa6e079cb0  out/clamshell_xga_v1.0_main.bin
 acab0d8386fd7d5fd552627209e9db1631794a40  out/xga_package/iBook Firmware.bin
 40470cfb2a071e5aa4814c2ab255795197970a2b  out/xga_package/iBook Firmware Updater.bin
 b7ab074f392e0df1ed39a21c580b311c748d9f0c  out/xga_package/iBook Firmware Update XGA.img

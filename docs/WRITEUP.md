@@ -397,6 +397,7 @@ This is the released firmware: `tools/build_all.py` builds it as `out/xga_packag
 | `tools/build_updater.py` | Builds Apple-updater packages (`safe`/`full`, `patched`/`stock` app, optional version bump) |
 | `tools/predict_full_update.py` | Emulates the Forth `build-image`/`update-firmware` against a dump and writes the expected ROM |
 | `tools/check_dump.py` | Identifies what a ROM dump holds (stock / XGA, builds, checksums) |
+| `tools/make_flash_image.py` | Merges the XGA main image into your own dump, for an external programmer |
 | `tools/patch_osx_atidriver.py` | Patches Tiger's 1.0b58 in `ATIDriver`; `--only`/`--skip` change groups for bisection |
 | `tools/make_b32_bundle.py` | Puts the ROM's 1.0b32 into `ATIDriver` for testing from disk; `--fix-regbase`, `--disable-control`; its `fix_regbase()` is also used by the ROM build |
 | `tools/kdp_client.py` | Minimal Kernel Debugging Protocol client for a PPC Mac OS X kernel (UDP 41139) |

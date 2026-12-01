@@ -1,6 +1,6 @@
 # iBook G3 clamshell: native 1024×768 (XGA) panel
 
-A patched BootROM that makes the original iBook G3 clamshell (`PowerBook2,1`, ATI Rage Mobility-L) drive a **12.1" 1024×768 LVDS panel** natively, in Open Firmware, Mac OS 9 and Mac OS X. It's installed with a modified copy of **Apple's own Mac OS 9 firmware updater**, and only the main firmware image is rewritten: Apple's recovery image stays as a fallback.
+A patched BootROM that makes the original iBook G3 clamshell (`PowerBook2,1`, ATI Rage Mobility-L) drive a **12.1" 1024×768 LVDS panel** natively, in Open Firmware, Mac OS 9 and Mac OS X. **Download it from [Releases](../../releases)**, either as a ready-to-run Mac OS 9 updater (a modified copy of Apple's own) or as a raw ROM image for a flash programmer. Only the main firmware image changes, so Apple's recovery image stays as a fallback.
 
 | | Status (v1.0, "fix 10") |
 |---|---|
@@ -10,7 +10,7 @@ A patched BootROM that makes the original iBook G3 clamshell (`PowerBook2,1`, AT
 | Mac OS X sleep/wake | ❌ **the machine doesn't wake** (it ends up off). Turn sleep off; see [known issues](#known-issues) |
 | Panther / Leopard | Untested; the fix is ROM-only, so it should carry over |
 
-Tested on one machine: an original iBook (BootROM 3.1.2f4 as shipped, updated to 4.1.7f4) with a Samsung **LTN121X1-L02** panel. Use it at your own risk (see [License](#license)).
+Tested on one machine: an original iBook (BootROM 3.1.2f4 as shipped, updated to 4.1.7f4) with a Samsung **LTN121X1-L02** panel.
 
 ## Documentation
 
@@ -23,7 +23,23 @@ Tested on one machine: an original iBook (BootROM 3.1.2f4 as shipped, updated to
 
 ## Quick start
 
-**Get the package.** Either download it from this repository's [Releases](../../releases), or build it. Building needs Python 3 and Apple's *iBook Firmware Update 4.1.7* (`iBook_FWUpdate_4.1.7.smi.bin`, SHA-1 `a3c3ab825a778cca322a93d3887d844cfcb37143`; one copy is at [Macintosh Repository](https://www.macintoshrepository.org/34363-ibook-firmware-update-4-1-7)):
+**Download** from [Releases](../../releases):
+
+| File | What it is |
+|---|---|
+| `ibook-xga-v1.0.zip` | The XGA firmware updater for Mac OS 9: a disk image, or the same two files as MacBinary |
+| `clamshell_xga_v1.0_main.bin` | The XGA main image alone (512 KB), for an external flash programmer |
+| `clamshell_xga_v1.0_full.bin` | A full 1 MB ROM: Apple's stock 4.1.7f4 with the XGA main image. Reference only: its MAC address and NVRAM are blank |
+| `ibook-restore-stock-4.1.7.zip` | Puts Apple's stock 4.1.7 back |
+
+**Flash it from Mac OS 9** (AC power, a machine already on BootROM 4.1.7f4). The full steps are in [FLASHING.md](docs/FLASHING.md):
+1. Run the patched *iBook Firmware Updater* from the package.
+2. Shut down. Start up holding **Command + Power** until the long tone, and let the progress bar finish.
+3. When the updater says "firmware was not updated", click **Cancel**. That message is expected.
+
+**Or with a flash programmer:** merge the main image into a dump of your own chip and write the result, so you keep your MAC address and NVRAM (`tools/make_flash_image.py`; see [FLASHING.md](docs/FLASHING.md#with-an-external-flash-programmer)).
+
+**Or build it yourself.** You need Python 3 and Apple's *iBook Firmware Update 4.1.7* (`iBook_FWUpdate_4.1.7.smi.bin`, SHA-1 `a3c3ab825a778cca322a93d3887d844cfcb37143`; one copy is at [Macintosh Repository](https://www.macintoshrepository.org/34363-ibook-firmware-update-4-1-7)). The build is deterministic and checks every output against [SHA1SUMS](SHA1SUMS):
 
 ```bash
 mkdir -p input && cp ~/Downloads/iBook_FWUpdate_4.1.7.smi.bin input/
@@ -31,13 +47,6 @@ mkdir -p input && cp ~/Downloads/iBook_FWUpdate_4.1.7.smi.bin input/
 ```bash
 python3 -I tools/build_all.py input/iBook_FWUpdate_4.1.7.smi.bin
 ```
-
-The build is deterministic. It checks every output against [SHA1SUMS](SHA1SUMS) and writes the flashable package to `out/xga_package/`.
-
-**Flash it** from Mac OS 9 on AC power, on a machine already running BootROM 4.1.7f4. The short version is below; read [FLASHING.md](docs/FLASHING.md) before doing it:
-1. Run the patched *iBook Firmware Updater* from the package.
-2. Shut down. Start up holding **Command + Power** until the long tone, and let the progress bar finish.
-3. When the updater says "firmware was not updated", click **Cancel**. That message is expected.
 
 ## What it changes
 
@@ -71,10 +80,10 @@ out/          (git-ignored) build output
 
 ## Credits
 
-- Apple, for the firmware, the updater and the drivers this builds on. None of Apple's code is in this repository.
+- Apple, for the firmware, the updater and the drivers this builds on. None of Apple's code is in the repository itself; the release files contain Apple's firmware and updater, modified.
 - joevt, for the Mac OS 9 ROM dumping tool used throughout.
 - The reverse engineering, tools and documentation were done with Claude (Anthropic) working alongside the project's owner.
 
 ## License
 
-The code and documentation in this repository are under the [MIT License](LICENSE). Apple's firmware, updater and drivers are Apple's and aren't covered by it; the build reads them from the copy of Apple's updater you supply. Flashing firmware can leave a machine unbootable. The procedure here keeps Apple's recovery image intact, but you use it at your own risk.
+The code and documentation in this repository are under the [MIT License](LICENSE). Apple's firmware, updater and drivers, including the parts of them in the release files, are Apple's and aren't covered by it. No warranty: you flash at your own risk.
