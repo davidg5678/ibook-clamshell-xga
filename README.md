@@ -8,10 +8,10 @@ You can grab the firmware from [Releases](../../releases) and flash it from Mac 
 
 | | |
 |---|---|
-| Startup screen | ✅ 1024×768 |
-| Mac OS 9 | ✅ 1024×768, millions of colours, 3D acceleration (Bugdom runs) |
-| Mac OS X 10.4 Tiger | ✅ 1024×768, millions of colours, 2D acceleration, with no changes to the system |
-| Sleep | ✅ Mac OS 9 sleeps and wakes fine. Under Mac OS X my iBook won't wake, but I think that's my machine, not the ROM |
+| Startup screen | 1024×768 |
+| Mac OS 9 | 1024×768, millions of colours, 3D acceleration (Bugdom runs) |
+| Mac OS X 10.4 Tiger | 1024×768, millions of colours, 2D acceleration, with no changes to the system |
+| Sleep | Mac OS 9 sleeps and wakes fine. Under Mac OS X my iBook won't wake, but I think that's my machine, not the ROM |
 | Panther / Leopard | Haven't tried. They should work, since the fix lives entirely in the ROM |
 
 So far it's been tested on one machine: an original iBook with a Samsung LTN121X1-L02 panel.
