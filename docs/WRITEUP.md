@@ -1,18 +1,18 @@
-# Writeup: putting a 1024×768 screen in a clamshell iBook
+# Writeup: putting a 1024×768 screen in an iBook G3 Clamshell
 
 This is the long version: what the firmware changes, how Apple's boot ROM is put together, and the whole story of getting there, dead ends included. If you just want to flash an iBook, [FLASHING.md](FLASHING.md) is all you need. If you want to work on the code, see [DEVELOPING.md](DEVELOPING.md).
 
-Where it ended up: the startup screen, Mac OS 9 and Mac OS X 10.4 all run the new panel at 1024×768, with nothing but the patched ROM. Mac OS 9 gets millions of colours and 3D acceleration (Bugdom runs nicely). Mac OS X gets millions of colours and 2D acceleration, with no changes to the system at all. The one big thing still broken is waking from sleep in Mac OS X (§5.17).
+Where it ended up: the startup screen, Mac OS 9 and Mac OS X 10.4 all run the new panel at 1024×768, with nothing but the patched ROM. Mac OS 9 gets millions of colours and 3D acceleration (Bugdom runs nicely). Mac OS X gets millions of colours and 2D acceleration, with no changes to the system at all. Mac OS 9 sleeps and wakes fine. My iBook won't wake from sleep under Mac OS X, but I think that's my machine rather than the ROM (§5.17).
 
 ---
 
 ## 1. The setup
 
-The machine is an original clamshell iBook G3 (`PowerBook2,1`, codename P1). It has an ATI Rage Mobility-L with 4 MB of video memory, which shows up in the device tree as `ATY,RageM_Lp`. It runs Mac OS 9 and Mac OS X 10.4.11 Tiger, and I'd like Panther and Leopard to work too, eventually, after a G4 upgrade.
+The machine is an original iBook G3 Clamshell (`PowerBook2,1`, codename P1). It has an ATI Rage Mobility-L with 4 MB of video memory, which shows up in the device tree as `ATY,RageM_Lp`. It runs Mac OS 9 and Mac OS X 10.4.11 Tiger, and I'd like Panther and Leopard to work too, eventually, after a G4 upgrade.
 
-The goal was to swap the stock 12.1" 800×600 screen for a 1024×768 one, a Samsung LTN121X1-L02 (single-channel 18-bit LVDS, 65 MHz), and have everything use it natively, not just stretch 800×600 across it.
+The goal was to swap the stock 12.1" 800×600 screen for a 1024×768 one, and have everything use it natively, not just stretch 800×600 across it. The hardware side is the usual iBook XGA mod: an iBook lid with an XGA panel cable and a Samsung LTN121X1-L02 (single-channel 18-bit LVDS, 65 MHz). See [HARDWARE.md](HARDWARE.md).
 
-I started from a brief that suggested comparing the clamshell ROM with the later "Snow" iBook's, searching the ROM for resolution tables, and flashing with flashrom. Almost none of that turned out to apply (§4).
+I started from a brief that suggested comparing the Clamshell's ROM with the later "Snow" iBook's, searching the ROM for resolution tables, and flashing with flashrom. Almost none of that turned out to apply (§4).
 
 ---
 
@@ -169,7 +169,7 @@ I found all of this by disassembling the driver.
 - **`iBook Firmware Updater`**, the Mac OS 9 app. It checks the firmware file's version line (`\ 000417F4 20010320`) and compares it with the version in the ROM's boot block, refusing if they're the same. Then it copies the firmware file into the System Folder, tells Open Firmware to boot from it, and leaves an item in Startup Items to check the result afterwards.
 - **`iBook Firmware`**, which is a plain-text Forth program followed by the ROM data. When Open Firmware boots it, it checks the file's checksums, the model, that the power adapter is connected, and that flash writing is unlocked. Then it writes the main image, boot block, NVRAM and recovery image, in that order. It carries system-config entries for every model and picks the right one, and it keeps the machine's own Ethernet address and NVRAM.
 
-The images inside are byte-for-byte what a clamshell on 4.1.7f4 has, which is why the build can start from the updater and doesn't need anyone's ROM dump.
+The images inside are byte-for-byte what an iBook Clamshell on 4.1.7f4 has, which is why the build can start from the updater and doesn't need anyone's ROM dump.
 
 ---
 
@@ -180,8 +180,8 @@ The images inside are byte-for-byte what a clamshell on 4.1.7f4 has, which is wh
 | Search the ROM for resolution tables like `03 20 02 58` | The Open Firmware image is compressed, so you won't find anything by searching the raw ROM. |
 | The Snow iBook's ROM would show how XGA is done | Its Rage driver is identical, and its startup code is 800×600 too. The Snow does XGA with a completely different chip (a Mobility Radeon). |
 | You'll need a tool to fix the checksums | The checksums are simple Adler-32, and my scripts handle them. |
-| Flash with `flashrom -p anymem` | That isn't a real flashrom option. I used Apple's own updater, modified. |
-| The clamshell doesn't support XGA | The driver already had XGA profiles, timings and resolution lists, for Apple's 14.1" panels. |
+| Flash with `flashrom -p anymem` | That isn't a real flashrom option. I flashed with Apple's own updater, modified, and used joevt's Mac OS X build of flashrom to dump the ROM. |
+| The Clamshell doesn't support XGA | The driver already had XGA profiles, timings and resolution lists, for Apple's 14.1" panels. |
 
 ---
 
@@ -195,11 +195,11 @@ My starting dump was Boot ROM 4.1.7f4. I patched the startup code and the driver
 
 ### 5.2 How to flash it
 
-flashrom was out. An external programmer was the safest option, so I kept that in reserve. In the end I went with Apple's own Mac OS 9 updater, with two changes: comment out the lines that write anything but the main image, so the recovery image is always there to fall back on, and let it install the same version over itself.
+Writing with flashrom wasn't an option, though joevt's Mac OS X build of it was great for dumping the ROM, and I used it before and after every flash. An external programmer would have been the safest way to write, but I didn't have one. In the end I went with Apple's own Mac OS 9 updater, with two changes: comment out the lines that write anything but the main image, so the recovery image is always there to fall back on, and let it install the same version over itself.
 
 ### 5.3 Flash 1, and the wrong ROM
 
-The flash went fine. But a dump afterwards showed the iBook had actually been running Boot ROM **3.1.2f4**, from 1999. The 4.1.7 dump I'd been working from came from a different iBook. Now the chip was a mix: a 3.1.2 boot block and recovery image, with a 4.1.7-based XGA main image.
+The flash went fine. But a dump afterwards (with joevt's flashrom build) showed the iBook had actually been running Boot ROM **3.1.2f4**, from 1999. The 4.1.7 dump I'd been working from came from a different iBook. Now the chip was a mix: a 3.1.2 boot block and recovery image, with a 4.1.7-based XGA main image.
 
 The updater had also said "firmware was not updated". That turned out to be my own bug: my patch to accept the same version also broke the check it runs afterwards. Patching the decision before the flash instead fixed it.
 
@@ -231,7 +231,7 @@ That backfired: Mac OS X ended up with no driver at all, just a dim, 256-colour 
 
 ### 5.8 The noise was the cable
 
-A photo of that bare framebuffer was the clue. The geometry was perfect, but it had the same speckle and streaks. At that point no OS driver was involved at all, so it had to be the signal. I replaced my hand-made adapter cable with a shielded one with twisted pairs.
+A photo of that bare framebuffer was the clue. The geometry was perfect, but it had the same speckle and streaks. At that point no OS driver was involved at all, so it had to be the signal. My first attempt had used a DIY cable, so I switched to an off-the-shelf XGA cable.
 
 **Mac OS 9 was perfect from then on**: 1024×768, millions of colours, acceleration.
 
@@ -317,9 +317,8 @@ Fix 10 is fix 9 plus the register fix, with the 2026 date, and its driver is ide
 
 ### 5.17 Still to do
 
-- **Waking from sleep in Mac OS X.** It goes to sleep fine, but on wake the iBook ends up off. That happens with variants F and N and with the release, with or without a battery fitted. Nothing gets logged. Mac OS 9 woke fine on earlier builds. The next test is sleep on the stock recovery ROM with Apple's driver, to find out whether my changes cause it or whether this iBook never woke properly under Mac OS X.
-- **Power-off after a crash.** After a crashed boot, the next Mac OS X start sometimes showed the Apple logo and a black rectangle, then switched off; a PRAM reset fixed it. It hasn't happened since the crashes were fixed. If it comes back, dump the ROM from Mac OS 9 *before* resetting PRAM, and look for saved panic info in NVRAM.
-- **Mac OS 9 on fix 10** needs a recheck. It was last fully tested on fix 8, and the Mac OS X fixes touch its driver too.
+- **Waking from sleep in Mac OS X.** On my iBook it goes to sleep fine, but on wake it ends up off. That happens with variants F and N and with the release, with or without a battery fitted, and nothing gets logged. Mac OS 9 sleeps and wakes fine, so I think it's my machine rather than the ROM. To settle it, someone could try sleep on the stock recovery ROM with Apple's driver, or on another XGA iBook.
+- **Power-off after a crash.** After a crashed boot, the next Mac OS X start sometimes showed the Apple logo and a black rectangle, then switched off; a PRAM reset fixed it. It hasn't happened since the crashes were fixed. If it comes back, dump the ROM *before* resetting PRAM, and look for saved panic info in NVRAM.
 - **No OpenGL in Tiger.** That's not the firmware: Tiger simply has no OpenGL driver for this chip, only 2D acceleration.
 - **Panther and Leopard** are untried. Since the fix is all in the ROM, they should be fine, as long as their drivers don't outrank it.
 - The driver now reports the panel as an LG instead of a Samsung. It doesn't matter, since every 12.1" profile is the same.
@@ -332,7 +331,7 @@ Fix 10 is fix 9 plus the register fix, with the 2026 date, and its driver is ide
 - **Patch where the decision is made.** My first updater patch changed a shared helper, and broke the after-flash check too.
 - **Read FCode carefully.** `b(constant)` takes its value *before* the token. Getting that backwards briefly made it look like the firmware and the driver disagreed about the register layout.
 - **Simulate exactly.** My updater simulator had a bug that picked the wrong model's system config in one case. It needed to follow Apple's Forth line by line.
-- **Rule out the hardware early.** A lot of time went into chasing "noise" in the firmware that was really the cable.
+- **Rule out the hardware early.** A lot of time went into chasing "noise" in the firmware that was really my DIY cable.
 - **A power-off isn't always a power problem.** The Mac OS X "power-offs" and "freezes" were kernel panics with a broken-looking message. `panic.log` had the exact faulting instruction all along. Look there first.
 - **Old Mac drivers assume Mac OS 9's memory map.** Anything that reads a hardware address from PCI config and uses it directly will crash under Mac OS X. Use `AAPL,address`.
 - **Make experiments cheap.** Testing drivers from disk turned a flash per experiment into a file copy.

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for AI coding agents (and anyone else) working on this repo. It's a patched boot ROM that lets the clamshell iBook G3 drive a 1024×768 panel. Start with [README.md](README.md), then [docs/DEVELOPING.md](docs/DEVELOPING.md). [docs/WRITEUP.md](docs/WRITEUP.md) has the deep detail: the ROM layout, how the driver picks a panel, and every change with its offset.
+Notes for AI coding agents (and anyone else) working on this repo. It's a patched boot ROM that lets the iBook G3 Clamshell drive a 1024×768 panel. Start with [README.md](README.md), then [docs/DEVELOPING.md](docs/DEVELOPING.md). [docs/WRITEUP.md](docs/WRITEUP.md) has the deep detail: the ROM layout, how the driver picks a panel, and every change with its offset.
 
 ## Building
 
@@ -22,4 +22,4 @@ You need Apple's *iBook Firmware Update 4.1.7* in `input/` (see the README for w
 
 ## Where things stand
 
-v1.0 works: the startup screen, Mac OS 9 and Mac OS X 10.4 all run at 1024×768 from the ROM alone. The main open problem is Mac OS X not waking from sleep. The list of what's left, with what's known and the next test for each, is in DEVELOPING.md under "What's left".
+v1.0 works: the startup screen, Mac OS 9 and Mac OS X 10.4 all run at 1024×768 from the ROM alone. Mac OS X sleep doesn't wake on the test machine, which is probably that machine rather than the ROM. The list of what's left, with what's known and the next test for each, is in DEVELOPING.md under "What's left".

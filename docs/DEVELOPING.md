@@ -13,7 +13,7 @@ Apple's files go in `input/`, which git ignores:
 - **`iBook_FWUpdate_4.1.7.smi.bin`**: Apple's *iBook Firmware Update 4.1.7*. Everything is built from this. SHA-1 `a3c3ab825a778cca322a93d3887d844cfcb37143`.
 - **`ATIDriver`**: only needed for the driver experiments below. Copy it from a Tiger install, at `/System/Library/Extensions/AppleNDRV/ATIDriver.bundle/Contents/MacOS/ATIDriver` (10.4.11's has SHA-1 `0520da2d…`).
 
-A ROM dump from a clamshell on 4.1.7f4 works in place of the updater, if that's what you have.
+A ROM dump from an iBook Clamshell on 4.1.7f4 works in place of the updater, if that's what you have.
 
 ## Building
 
@@ -107,12 +107,10 @@ Some things worth knowing about Tiger on this machine:
 
 ## What's left
 
-1. **Waking from sleep under Mac OS X.** Sleep works, but on wake the iBook ends up off. That happens with the v1.0 ROM, with variant F, and with variant N. Nothing gets logged.
-   - The next test is to boot the stock recovery ROM (Command + Power, long tone) with Apple's driver and try sleeping.
-   - **If it wakes,** something I changed breaks it. Look at the driver's power handling (the `cscSetPowerState` control call, and its `TheDriverPowerCapabilities` export) and at how the panel gets powered back up.
-   - **If it doesn't wake,** it's the machine, or Mac OS X with the 4.1.7 boot ROM. One lead: a couple of settings in the system config block differ between 3.1.2 and 4.1.7.
-   - Mac OS 9 slept and woke fine on earlier builds.
-2. **Mac OS 9 on v1.0.** It needs a quick recheck (resolution, colours, acceleration, sleep), since the Mac OS X fixes touched its driver too.
-3. **Panther and Leopard.** Does the ROM driver still win over their own drivers? It should.
-4. **Power-off after a crash.** After a crashed boot, the next Mac OS X start would sometimes show the Apple logo and a black rectangle, then switch off; a PRAM reset fixed it. It hasn't happened since the crashes were fixed. If it comes back, dump the ROM from Mac OS 9 *before* resetting PRAM, and look for saved panic info in NVRAM.
-5. **Hardware docs.** The cable pinout and photos are still missing from [HARDWARE.md](HARDWARE.md).
+1. **Waking from sleep under Mac OS X.** On my iBook, Mac OS X goes to sleep but doesn't wake: the machine ends up off. Mac OS 9 sleeps and wakes fine, so I think it's my machine rather than the ROM. Nothing gets logged. If someone wants to settle it:
+   - Boot the stock recovery ROM (Command + Power, long tone) with Apple's driver and try sleeping.
+   - **If it wakes,** something in the ROM changes breaks it. Look at the driver's power handling (the `cscSetPowerState` control call, and its `TheDriverPowerCapabilities` export) and at how the panel gets powered back up.
+   - **If it doesn't,** it's the machine, or Mac OS X with the 4.1.7 boot ROM. One lead: a couple of settings in the system config block differ between 3.1.2 and 4.1.7.
+   - It'd also help to hear whether sleep works on someone else's XGA iBook.
+2. **Panther and Leopard.** Does the ROM driver still win over their own drivers? It should.
+3. **Power-off after a crash.** After a crashed boot, the next Mac OS X start would sometimes show the Apple logo and a black rectangle, then switch off; a PRAM reset fixed it. It hasn't happened since the crashes were fixed. If it comes back, dump the ROM *before* resetting PRAM, and look for saved panic info in NVRAM.

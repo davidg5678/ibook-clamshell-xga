@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Say what a clamshell iBook's BootROM holds, from a 1 MB dump (e.g. joevt's ROM dumper).
+"""Say what an iBook G3 Clamshell's BootROM holds, from a 1 MB dump (e.g. made with flashrom).
 
     python3 -I tools/check_dump.py my_ibook_rom.bin
 

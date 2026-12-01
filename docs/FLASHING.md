@@ -4,11 +4,11 @@ This assumes your new panel is already in and wired up ([HARDWARE.md](HARDWARE.m
 
 ## What you'll need
 
-- A clamshell iBook. I've only tried an original (`PowerBook2,1`), but Apple's 4.1.7 update covers every clamshell model, so others will probably work.
+- An iBook G3 Clamshell. I've only tried an original (`PowerBook2,1`), but Apple's 4.1.7 update covers every Clamshell model, so others will probably work.
 - Mac OS 9.1 to 9.2.2, started from the internal drive. Apple's updater won't run any other way.
 - The power adapter plugged in. The updater won't start without it.
 - `ibook-xga-v1.0.zip` from [Releases](../../../releases) (or `out/xga_package/` if you built it).
-- Ideally, a way to dump the ROM (I used joevt's dumper for Mac OS 9) and a modern computer with Python 3 to check the dumps. That part is optional, but it's nice to have a backup and to see that the flash did what it should.
+- Ideally, a way to dump the ROM (I used joevt's Mac OS X build of [flashrom](https://www.flashrom.org/)) and a modern computer with Python 3 to check the dumps. That part is optional, but it's nice to have a backup and to see that the flash did what it should.
 
 Inside the zip, `iBook Firmware Update XGA.img` is a disk image you can mount with Disk Copy. The two `.bin` files hold the same thing in MacBinary format. If you'd rather use those, decode both with StuffIt Expander and keep them in the same folder. You only need one or the other.
 
@@ -42,7 +42,7 @@ The startup screen should now be crisp at 1024×768.
 - If you made a backup, dump the ROM again and run `check_dump.py` on it. The main image should now say `XGA 1024x768 (v1.0, fix 10)`, and the rest should still say stock 4.1.7f4.
 - In Mac OS 9, the Monitors control panel should offer 1024×768 (the default) and 800×600, up to millions of colours.
 - In Mac OS X there's nothing to install. If it misbehaves on the first start, reset PRAM (hold Command-Option-P-R at the chime until it chimes again). If you've got SSH set up ([SSH_TO_OLD_MACS.md](SSH_TO_OLD_MACS.md)), `ssh ibook 'sh -s' < ibook/xga_check.sh` gives you a quick report.
-- **Turn off sleep in Mac OS X** (Energy Saver, never). Waking up doesn't work yet.
+- **Sleep:** Mac OS 9 sleeps and wakes fine. My iBook won't wake from sleep in Mac OS X, which I think is down to my machine rather than the ROM. If yours has the same trouble, set Energy Saver to never sleep.
 
 ## If something goes wrong
 
@@ -52,7 +52,7 @@ To go back to stock completely, flash `ibook-restore-stock-4.1.7.zip` the same w
 
 ## Using a flash programmer instead
 
-If you can read and write the iBook's flash chip directly, you can skip Mac OS 9 altogether:
+In theory you could skip Mac OS 9 and write the flash chip directly. I don't know anyone who has the gear for that, and I haven't done it myself, so this is just here in case someone cares to try:
 
 1. Read the chip and save the dump. It needs to be on 4.1.7f4 (check with `check_dump.py`).
 2. Drop the XGA image into your own dump:
