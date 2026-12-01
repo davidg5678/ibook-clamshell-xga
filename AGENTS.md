@@ -1,26 +1,25 @@
 # AGENTS.md
 
-Orientation for AI coding agents, and anyone else, working on this repository: a patched BootROM that makes the iBook G3 clamshell drive a 1024×768 panel. Read [README.md](README.md) first, then [docs/DEVELOPING.md](docs/DEVELOPING.md). [docs/WRITEUP.md](docs/WRITEUP.md) is the technical reference: ROM layout, how the driver picks panels, and every change with its offset.
+Notes for AI coding agents (and anyone else) working on this repo. It's a patched boot ROM that lets the clamshell iBook G3 drive a 1024×768 panel. Start with [README.md](README.md), then [docs/DEVELOPING.md](docs/DEVELOPING.md). [docs/WRITEUP.md](docs/WRITEUP.md) has the deep detail: the ROM layout, how the driver picks a panel, and every change with its offset.
 
-## Build and check
+## Building
 
 ```bash
 python3 -I tools/build_all.py input/iBook_FWUpdate_4.1.7.smi.bin --diskdrv
 ```
 
-This needs Apple's *iBook Firmware Update 4.1.7* in `input/` (SHA-1 `a3c3ab82…`; see the README). It builds, runs the independent verifier, packages, and compares everything with `SHA1SUMS`. A firmware change you didn't intend shows up as a hash mismatch. A firmware change you did intend means updating `SHA1SUMS` and explaining it in the commit.
+You need Apple's *iBook Firmware Update 4.1.7* in `input/` (see the README for where to get it). The script builds everything, runs the verifier, and checks the results against `SHA1SUMS`. If a hash changes and you didn't mean to change the firmware, something's wrong. If you did mean to, update `SHA1SUMS` and explain why in the commit.
 
-## Rules
+## Things to keep in mind
 
-- **Always `python3 -I`.** The tools use only the standard library; `tools/ppcdis.py` also needs capstone.
-- **Every edit is same-size and in place, and asserts the old bytes** (`put()` in `build_xga_rom.py`). The Open Firmware image and the driver's PEF container must never change length. Don't add an edit without an old-bytes check and a log line.
-- **Teach `verify_xga_rom.py` about any new change.** It must still prove that nothing else moved.
-- **Packages flash only the main image** (`safe` mode). Never change that default: Apple's recovery image is every user's way back.
-- **Never commit Apple binaries or personal data.** That means ROM dumps (they hold a MAC address and NVRAM), Apple's updater, Tiger's `ATIDriver`, built packages, photos and logs. `input/`, `out/` and `private/` are git-ignored for this reason.
-- **Know which offsets you're in.** FCode offsets are in the *decompressed* OF image; ndrv data offsets are in the *unpacked* pidata section; ndrv code offsets are relative to the code section at container `+0x5C0`. See DEVELOPING.md.
-- **Changes are tested on real hardware by a person.** When you propose a test, say exactly what to run on the iBook and what result tells what. Prefer scripts (`ibook/xga.sh`, `ibook/xga_check.sh`) to long typed commands, and prefer testing from disk (DEVELOPING.md, "Testing driver changes without reflashing") to a flash per experiment.
+- Run Python as `python3 -I`. Only the standard library is needed (plus capstone for `tools/ppcdis.py`).
+- Never change the size of anything in the ROM. Every edit replaces bytes with the same number of bytes, and checks the old bytes first (`put()` in `build_xga_rom.py`). Keep it that way, and log each edit.
+- If you add a change, teach `verify_xga_rom.py` about it, so it can still prove nothing else moved.
+- Packages only ever flash the main image. Don't change that: Apple's recovery image is everyone's way back.
+- Don't commit Apple's files or anything personal: ROM dumps (they contain a MAC address), Apple's updater, Tiger's `ATIDriver`, built packages, photos, logs. That's why `input/`, `out/` and `private/` are ignored.
+- Watch which kind of offset you're looking at. FCode offsets are into the decompressed Open Firmware image, and driver offsets are into the unpacked data or the code section. DEVELOPING.md explains this.
+- Testing happens on real hardware, done by a person. When you suggest a test, say exactly what to run on the iBook and what each result would tell you. Prefer the scripts in `ibook/` over long typed commands, and prefer testing drivers from disk over reflashing (DEVELOPING.md covers how).
 
 ## Where things stand
 
-- v1.0 ("fix 10") works: Open Firmware, Mac OS 9 and Mac OS X 10.4 run at 1024×768 from the ROM alone.
-- The open problems, with what is already known and the next test for each, are in DEVELOPING.md under "Open problems". The main one is Mac OS X sleep/wake.
+v1.0 works: the startup screen, Mac OS 9 and Mac OS X 10.4 all run at 1024×768 from the ROM alone. The main open problem is Mac OS X not waking from sleep. The list of what's left, with what's known and the next test for each, is in DEVELOPING.md under "What's left".

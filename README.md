@@ -1,45 +1,33 @@
-# iBook G3 clamshell: native 1024×768 (XGA) panel
+# iBook G3 clamshell at 1024×768
 
-A patched BootROM that makes the original iBook G3 clamshell (`PowerBook2,1`, ATI Rage Mobility-L) drive a **12.1" 1024×768 LVDS panel** natively, in Open Firmware, Mac OS 9 and Mac OS X. **Download it from [Releases](../../releases)**, either as a ready-to-run Mac OS 9 updater (a modified copy of Apple's own) or as a raw ROM image for a flash programmer. Only the main firmware image changes, so Apple's recovery image stays as a fallback.
+The original clamshell iBook shipped with an 800×600 screen. This project patches its boot ROM so it can drive a 12.1" 1024×768 panel instead, properly, everywhere: the startup screen, Mac OS 9 and Mac OS X.
 
-| | Status (v1.0, "fix 10") |
+You can grab the firmware from [Releases](../../releases) and flash it from Mac OS 9 with a tweaked copy of Apple's own firmware updater. Only the main firmware image gets replaced. Apple's backup image stays on the chip, so you can always get back.
+
+## Does it work?
+
+| | |
 |---|---|
-| Startup screen / Open Firmware | ✅ 1024×768 |
-| Mac OS 9.1–9.2.2 | ✅ 1024×768, millions of colours, QuickDraw 3D/RAVE acceleration |
-| Mac OS X 10.4 Tiger | ✅ 1024×768, 32-bit, 2D acceleration, from the ROM driver alone (Apple's stock drivers on disk) |
-| Mac OS X sleep/wake | ❌ **the machine doesn't wake** (it ends up off). Turn sleep off; see [known issues](#known-issues) |
-| Panther / Leopard | Untested; the fix is ROM-only, so it should carry over |
+| Startup screen | ✅ 1024×768 |
+| Mac OS 9 | ✅ 1024×768, millions of colours, 3D acceleration (Bugdom runs) |
+| Mac OS X 10.4 Tiger | ✅ 1024×768, millions of colours, 2D acceleration, with no changes to the system |
+| Sleep under Mac OS X | ❌ It goes to sleep, but doesn't wake up. Turn sleep off for now |
+| Panther / Leopard | Haven't tried. They should work, since the fix lives entirely in the ROM |
 
-Tested on one machine: an original iBook (BootROM 3.1.2f4 as shipped, updated to 4.1.7f4) with a Samsung **LTN121X1-L02** panel.
+So far it's been tested on one machine: an original iBook with a Samsung LTN121X1-L02 panel.
 
-## Documentation
+## Getting it
 
-- **[docs/FLASHING.md](docs/FLASHING.md):** step by step, from a stock iBook to 1024×768, including how to undo it.
-- **[docs/HARDWARE.md](docs/HARDWARE.md):** the panel, the LVDS wiring, and why the harness matters at 65 MHz.
-- **[docs/WRITEUP.md](docs/WRITEUP.md):** the full story and technical reference: how the NewWorld BootROM and the Rage driver work, every change and why, the Mac OS X debugging, mistakes and lessons.
-- **[docs/DEVELOPING.md](docs/DEVELOPING.md):** building, verifying, testing drivers without reflashing, and the open problems.
-- **[docs/SSH_TO_OLD_MACS.md](docs/SSH_TO_OLD_MACS.md):** SSH from a current Mac into Tiger.
-- **[AGENTS.md](AGENTS.md):** a short orientation for AI coding agents (and people) working on the code.
+From [Releases](../../releases):
 
-## Quick start
+- **`ibook-xga-v1.0.zip`**: the firmware updater. This is what most people want.
+- **`clamshell_xga_v1.0_main.bin`**: the raw ROM image, if you'd rather use a flash programmer.
+- **`clamshell_xga_v1.0_full.bin`**: a full 1 MB ROM image, for reference. Don't write this one straight to a chip: its MAC address is blank.
+- **`ibook-restore-stock-4.1.7.zip`**: puts Apple's original firmware back.
 
-**Download** from [Releases](../../releases):
+[docs/FLASHING.md](docs/FLASHING.md) walks you through it. The short version: your iBook needs to be on Boot ROM 4.1.7f4 (Apple's last update) and plugged in. Then, in Mac OS 9, you run the updater, restart holding Command + Power until you hear a long tone, and let it finish. Afterwards the updater will claim the firmware "was not updated". It was; just click Cancel.
 
-| File | What it is |
-|---|---|
-| `ibook-xga-v1.0.zip` | The XGA firmware updater for Mac OS 9: a disk image, or the same two files as MacBinary |
-| `clamshell_xga_v1.0_main.bin` | The XGA main image alone (512 KB), for an external flash programmer |
-| `clamshell_xga_v1.0_full.bin` | A full 1 MB ROM: Apple's stock 4.1.7f4 with the XGA main image. Reference only: its MAC address and NVRAM are blank |
-| `ibook-restore-stock-4.1.7.zip` | Puts Apple's stock 4.1.7 back |
-
-**Flash it from Mac OS 9** (AC power, a machine already on BootROM 4.1.7f4). The full steps are in [FLASHING.md](docs/FLASHING.md):
-1. Run the patched *iBook Firmware Updater* from the package.
-2. Shut down. Start up holding **Command + Power** until the long tone, and let the progress bar finish.
-3. When the updater says "firmware was not updated", click **Cancel**. That message is expected.
-
-**Or with a flash programmer:** merge the main image into a dump of your own chip and write the result, so you keep your MAC address and NVRAM (`tools/make_flash_image.py`; see [FLASHING.md](docs/FLASHING.md#with-an-external-flash-programmer)).
-
-**Or build it yourself.** You need Python 3 and Apple's *iBook Firmware Update 4.1.7* (`iBook_FWUpdate_4.1.7.smi.bin`, SHA-1 `a3c3ab825a778cca322a93d3887d844cfcb37143`; one copy is at [Macintosh Repository](https://www.macintoshrepository.org/34363-ibook-firmware-update-4-1-7)). The build is deterministic and checks every output against [SHA1SUMS](SHA1SUMS):
+If you'd rather build it yourself, you'll need Python 3 and Apple's *iBook Firmware Update 4.1.7*. [Macintosh Repository](https://www.macintoshrepository.org/34363-ibook-firmware-update-4-1-7) has a copy. Then run:
 
 ```bash
 mkdir -p input && cp ~/Downloads/iBook_FWUpdate_4.1.7.smi.bin input/
@@ -48,42 +36,32 @@ mkdir -p input && cp ~/Downloads/iBook_FWUpdate_4.1.7.smi.bin input/
 python3 -I tools/build_all.py input/iBook_FWUpdate_4.1.7.smi.bin
 ```
 
-## What it changes
+You'll get the same files as the release, byte for byte. The script checks against [SHA1SUMS](SHA1SUMS).
 
-All edits are same-size, in place, and checked against the original bytes. Details are in [WRITEUP.md §2](docs/WRITEUP.md#2-what-the-firmware-changes).
+## What's actually changed
 
-- **Open Firmware display FCode:** the panel is 1024×768 with VESA timing at 65 MHz, so the startup screen and early boot run at XGA.
-- **Mac OS display driver** (`RageMobility_L` in ROM):
-  - every 12.1" panel record and built-in EDID is 1024×768;
-  - the 12.1" mode lists offer 800×600 and 1024×768 (default);
-  - the driver version is 9.9.9 with a 2026 date, so both Mac OS 9 and Mac OS X prefer it over the drivers on disk;
-  - the register base comes from the logical address, so the driver works under Mac OS X.
-- **Updater:** flashes only the main image. It accepts a same-version update and is presented as 4.1.7f5.
-
-## Repository layout
-
-```
-tools/        build, verify, package and analysis scripts (Python 3, standard library)
-ibook/        scripts that run on the iBook (Mac OS X health check, single-user test helper)
-docs/         flashing guide, hardware notes, writeup, developer guide
-SHA1SUMS      expected hashes of the input and every build output
-input/        (git-ignored) Apple files you supply
-out/          (git-ignored) build output
-```
+In short: the panel settings the firmware uses at startup, and the display driver built into the ROM. The driver now knows about 1024×768 for every 12.1" panel it might detect, offers it as the default resolution, and claims a newer version number than the drivers on disk, so both Mac OS 9 and Mac OS X use it. It also had a bug that crashed Mac OS X, and that's fixed. The full list, with offsets, is in [the writeup](docs/WRITEUP.md#2-what-the-firmware-changes).
 
 ## Known issues
 
-- **Mac OS X sleep doesn't wake.** After Sleep the machine ends up off. Set Energy Saver to never sleep, and avoid Apple menu → Sleep. It isn't yet known whether the XGA changes cause this or whether this machine never woke under Mac OS X. Help is welcome: see [DEVELOPING.md](docs/DEVELOPING.md#open-problems).
-- **First Mac OS X start after flashing** may need a PRAM reset (Command-Option-P-R at the chime).
-- **OpenGL under Tiger is software-only.** Tiger has no OpenGL driver for this chip; 2D acceleration works.
-- **Mac OS 9 on v1.0** was last fully verified on the build before it (fix 8). The two Mac OS X fixes also change the Mac OS 9 driver, so a recheck is pending.
+- **Mac OS X won't wake from sleep.** The machine just ends up switched off. Set Energy Saver to never sleep. I don't know yet whether the firmware causes this or whether this particular iBook never woke properly under OS X. If you want to dig in, see [DEVELOPING.md](docs/DEVELOPING.md#whats-left).
+- **The first time you start Mac OS X after flashing,** you might need to reset PRAM (hold Command-Option-P-R at the chime).
+- **No 3D acceleration in Tiger.** Apple never shipped an OpenGL driver for this chip under OS X. 2D acceleration works fine.
+- **Mac OS 9 wants a recheck** on this exact build. It was perfect on the build just before, and the last two fixes touched the driver it uses too.
+
+## More reading
+
+- [FLASHING.md](docs/FLASHING.md): how to flash it, check it, and undo it
+- [HARDWARE.md](docs/HARDWARE.md): the panel and the wiring (short version: shield your LVDS cable)
+- [WRITEUP.md](docs/WRITEUP.md): the whole story: how the ROM works, what I changed, and the long hunt for why Mac OS X kept crashing
+- [DEVELOPING.md](docs/DEVELOPING.md): working on the code, testing changes without reflashing, and what's left to do
+- [SSH_TO_OLD_MACS.md](docs/SSH_TO_OLD_MACS.md): getting a modern Mac to SSH into Tiger
+- [AGENTS.md](AGENTS.md): notes for AI coding agents
 
 ## Credits
 
-- Apple, for the firmware, the updater and the drivers this builds on. None of Apple's code is in the repository itself; the release files contain Apple's firmware and updater, modified.
-- joevt, for the Mac OS 9 ROM dumping tool used throughout.
-- The reverse engineering, tools and documentation were done with Claude (Anthropic) working alongside the project's owner.
+Apple wrote the firmware, the updater and the drivers this builds on. The repository itself contains none of Apple's code; the release files contain Apple's firmware and updater, modified. Thanks to joevt for the Mac OS 9 ROM dumper I used the whole way through. The reverse engineering, tools and docs were done with Claude (Anthropic).
 
 ## License
 
-The code and documentation in this repository are under the [MIT License](LICENSE). Apple's firmware, updater and drivers, including the parts of them in the release files, are Apple's and aren't covered by it. No warranty: you flash at your own risk.
+The code and docs here are [MIT](LICENSE). Apple's firmware, updater and drivers (including the parts in the release files) belong to Apple and aren't covered. No warranty: flash at your own risk.

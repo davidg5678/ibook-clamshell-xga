@@ -1,47 +1,29 @@
-# Hardware: the panel and its wiring
+# Hardware
 
-## The machine
+## The iBook side
 
-- **iBook G3 clamshell**, `PowerBook2,1`, Apple codename **P1**.
-- **Graphics:** ATI Rage Mobility-L (`1002:4C4E`) with 4 MB of VRAM; device-tree name `ATY,RageM_Lp`.
-- **LCD interface:** single-channel LVDS, 18-bit colour (6 bits per channel, dithered to millions by the OS).
-- **Stock panel:** 12.1" 800×600 at a 40 MHz pixel clock.
+The clamshell iBook (Apple called it P1) has an ATI Rage Mobility-L with 4 MB of video memory, and drives its screen over a single LVDS channel at 18-bit colour. The stock panel is 12.1" 800×600, running at 40 MHz.
 
-At 1024×768 and 32 bits per pixel the framebuffer takes 3 MB of the 4 MB. 16- and 32-bit both fit, and the driver's own bandwidth check allows both.
+There's enough video memory for 1024×768 in millions of colours (that takes 3 MB), so no compromises there.
 
-## The panel used
+## The panel
 
-**Samsung LTN121X1-L02**, 12.1", 1024×768:
-- single-channel, 18-bit LVDS;
-- 65 MHz typical pixel clock;
-- 1344 × 806 total timing, which matches VESA 1024×768 @ 60 Hz.
+I used a **Samsung LTN121X1-L02**: 12.1", 1024×768, single-channel 18-bit LVDS, 65 MHz. The firmware drives the standard VESA 1024×768 at 60 Hz, which is what that panel expects. Other 12.1" XGA panels with the same kind of interface will probably work too, but I haven't tried any.
 
-The firmware drives VESA 1024×768 @ 60 Hz (65 MHz). Any 12.1" single-channel 18-bit LVDS panel that accepts that timing should work the same way, but only this one has been tested.
+The connector is different from the stock panel's, so you'll need an adapter cable.
 
-The panel has to fit the clamshell's bezel and lid, and its connector differs from the stock panel's, so an adapter harness is needed.
+You don't need to worry about which panel the iBook *thinks* is connected. The driver reads some ID pins on the panel connector and picks one of several built-in panel profiles. I've made every 12.1" profile 1024×768, so whichever one it picks, you get the right result. (Mine shows up as an LG, even though it's a Samsung.)
 
-### Panel identification
+## Shield your LVDS cable
 
-The driver reads the panel-ID lines from the panel connector and picks one of its built-in panel records (Sharp, Samsung, Sanyo, IBM, LG 12.1"; Apple 14.1"). Unknown codes fall back to the Samsung 12.1" record.
+At 65 MHz the LVDS signals are a lot fussier than at the stock 40 MHz. My first hand-made adapter cable gave a noisy picture, with speckle everywhere and streaks trailing off bright edges. It looked exactly like a driver bug, and I spent a while chasing it in the firmware before realising it was the cable.
 
-The firmware gives **every** 12.1" record the same XGA values. So it doesn't matter which record a new panel and harness happen to select: this setup senses as `LG 12.1",LVDS`, and the original panel sensed as `Samsung 12.1"`. Details: [WRITEUP.md §2.3](WRITEUP.md#33-how-the-ndrv-chooses-the-panel-and-modes).
-
-## The wiring lesson: shield the LVDS pairs
-
-At 65 MHz each LVDS pair carries about 455 Mbit/s, much more than the stock panel's 40 MHz. The first, hand-wired adapter harness produced:
-
-- speckle across the whole picture;
-- horizontal streaks trailing bright edges;
-- noise that looked exactly like a driver or timing bug.
-
-Several firmware changes were made chasing it before a photo of the boot framebuffer showed correct geometry with the same noise. With no OS driver involved at that point, the cause had to be the signal. A **shielded harness with tightly twisted pairs** fixed it completely.
-
-If you see noise, fix the wiring before suspecting the firmware: keep the pairs twisted all the way to the connector, shield them, keep them short and equal in length, and keep them away from the inverter or backlight driver.
+A shielded cable with tightly twisted pairs fixed it completely. If you see noise, look at the wiring first: keep the pairs twisted all the way to the connectors, shield them, keep them short and the same length, and route them away from the backlight driver.
 
 ## Backlight
 
-The build used an LED backlight driver board that takes its enable and brightness (PWM) signals from the iBook. Without a display driver (the boot framebuffer only), there's no brightness control.
+I used an LED backlight board that takes its on/off and brightness signals from the iBook. Brightness control only works once the OS has loaded its display driver.
 
-## Pinout and harness details
+## Still to come
 
-*To be added:* the adapter harness pinout (iBook LCD connector → panel connector), the parts used, and photos. Contributions are welcome.
+The adapter cable pinout, parts list and photos. Contributions welcome.
