@@ -2,7 +2,7 @@
 
 This is the long version: what the firmware changes, how Apple's boot ROM is put together, and the whole story of getting there, dead ends included. If you just want to flash an iBook, [FLASHING.md](FLASHING.md) is all you need. If you want to work on the code, see [DEVELOPING.md](DEVELOPING.md).
 
-Where it ended up: the startup screen, Mac OS 9 and Mac OS X 10.4 all run the new panel at 1024×768, with nothing but the patched ROM. Mac OS 9 gets millions of colours and 3D acceleration (Bugdom runs nicely). Mac OS X gets millions of colours and 2D acceleration, with no changes to the system at all. Mac OS 9 sleeps and wakes fine. My iBook won't wake from sleep under Mac OS X, but I think that's my machine rather than the ROM (§5.17).
+Where it ended up: the startup screen, Mac OS 9 and Mac OS X 10.4 all run the new panel at 1024×768, with nothing but the patched ROM. Mac OS 9 gets millions of colors and 3D acceleration (Bugdom runs nicely). Mac OS X gets millions of colors and 2D acceleration, with no changes to the system at all. Mac OS 9 sleeps and wakes fine. My iBook won't wake from sleep under Mac OS X, but I think that's my machine rather than the ROM (§5.17).
 
 ---
 
@@ -84,7 +84,7 @@ The updater is Apple's *iBook Firmware Update 4.1.7* with a few small changes (h
 - **In the updater app:**
   - one branch is changed so "same version" counts as "go ahead";
   - two version constants say 4.1.7f5.
-- **Afterwards,** the app's after-flash check still sees the same version as before, so it says "firmware was not updated". That's harmless.
+- **Afterward,** the app's after-flash check still sees the same version as before, so it says "firmware was not updated". That's harmless.
 
 ### 2.5 Test builds
 
@@ -128,17 +128,42 @@ Each image starts with a header. `+0x20` and `+0x24` give the offset (with the l
 
 ### 3.2 The Open Firmware image
 
-It's compressed with LZSS: the classic Okumura variant, with a 4 KB ring buffer that starts zero-filled. Decompressed, 4.1.7f4's is `0x9F8F0` bytes of compiled Forth, full of absolute pointers. That's why nothing in it can change size: every patch swaps bytes for the same number of bytes.
+It's compressed with LZSS: the classic Okumura variant, with a 4 KB ring buffer that starts zero-filled. Decompressed, 4.1.7f4's is `0x9F8F0` bytes: Open Firmware itself (PowerPC code and a big FCode image), followed by smaller FCode images for individual devices.
+
+I kept every edit the same size, which avoids having to move anything. It isn't a hard limit, though: the device images can be resized if you update the links between them (see below).
 
 Two pieces inside it matter here:
 - **The ATI FCode** at `0x63840`, which sets up the screen at power-on.
-- **The display driver**, a `0x136D0`-byte PEF file stored right after it in 252-byte chunks. Its code section is stored as is. Its data section is "pattern-initialised": a compact list of runs and repeats that gets expanded at load time, which makes editing it fiddly. Its loader section holds the imports.
+- **The display driver**, a `0x136D0`-byte PEF file. It lives in a second FCode image right after the first one, at `0x655B8`, stored as a series of strings of up to 252 bytes. Its code section is stored as is. Its data section is "pattern-initialized": a compact list of runs and repeats that gets expanded at load time, which makes editing it fiddly. Its loader section holds the imports.
+
+#### The FCode list
+
+[joevt](https://github.com/joevt) explained how these images are organized, and it checks out against both ROMs I have. A structure called `@startvec` sits at the start of the decompressed image. Two of its fields matter here:
+
+| Field | Points to | Offset in 3.1.2f4 | Offset in 4.1.7f4 |
+|---|---|---|---|
+| `>fcimage` | the main Open Firmware FCode image | `0x90` | `0x94` |
+| `>fcfiles` | the first entry in the list of device images | `0x94` | `0x98` |
+
+Each entry in the list is a 16-byte header:
+
+| Offset | Field | Meaning |
+|---|---|---|
+| `+0x00` | `>of.next` | relative offset to the next entry, or 0 at the end of the list |
+| `+0x04` | `>of.dev-ven` | PCI device and vendor ID, or -1 for "any" |
+| `+0x08` | `>of.class` | PCI class code or an image number, or -1 for "any" |
+| `+0x0C` | `>of.offset` | 0 if the FCode follows this header; otherwise the relative offset to the entry whose FCode this one shares |
+| `+0x10` | `>of.fcode` | where the FCode starts |
+
+Open Firmware walks the list and loads the first entry that matches. The Clamshell's chip is `4C4E1002`. Its startup code is the entry with class -1, and its driver is the one with class 1.
+
+Because the links are relative, an image can change size as long as the links, `>fcfiles` and the image's own length and checksum are updated to match. Apple did it between versions: this chip's startup code went from 7,503 bytes in 3.1.2f4 to 7,521 in 4.1.7f4. I haven't tried it myself.
 
 ### 3.3 How the ndrv chooses the panel and modes
 
 I found all of this by disassembling the driver.
 
-1. **Which panel?** `0xE840` reads the panel-ID pins. `0xE8CC` turns the result into a key from 0 to 8, using the table at data `0x2646`. Anything unrecognised, and key 7, falls back to key 4 (Samsung 12.1").
+1. **Which panel?** `0xE840` reads the panel-ID pins. `0xE8CC` turns the result into a key from 0 to 8, using the table at data `0x2646`. Anything unrecognized, and key 7, falls back to key 4 (Samsung 12.1").
 2. **Its profile.** The key picks one of 12 profiles at data `0x1EB4`, each `0x5C` bytes:
 
    | Offset | Field |
@@ -158,7 +183,7 @@ I found all of this by disassembling the driver.
    Keys 0–2 are Apple's 14.1" XGA panels, 3–6 and 8 are 12.1" 800×600 panels, and 7 is something called `Apple_2`.
 3. **EDID.** When a profile has a built-in EDID, the driver hands that to the OS rather than asking the panel.
 4. **Which resolutions are allowed.** This part is specific to the iBook. `GetModeTiming` (`0x7A7C`) looks up the panel's key in a table at data `0xE18` and uses the matching resolution list (from data `0xE54`). The 12.1" lists only had 640×480 and 800×600. That's why making the profiles 1024×768 wasn't enough on its own: the OS still wasn't allowed to pick it.
-5. **Timings.** `GetNextResolution` walks a timing table at data `0x778`. The only other check (`0xD070`) is whether there's enough video memory and bandwidth, and 1024×768 in millions of colours passes.
+5. **Timings.** `GetNextResolution` walks a timing table at data `0x778`. The only other check (`0xD070`) is whether there's enough video memory and bandwidth, and 1024×768 in millions of colors passes.
 6. **Registers.** LCD registers are reached through an index/data pair (`0xA4` / `0xA8`), and PLL registers through `0x91` / `0x92`. The FCode does the same.
 7. **Which driver the OS uses.** Mac OS 9 takes the highest-versioned driver whose name matches the device. Mac OS X has a bundle of 49 drivers on disk (`AppleNDRV/ATIDriver.bundle`). If one matches by name, it replaces the ROM driver no matter what the version is, *unless* the ROM driver's date is newer than the bundle's.
 
@@ -166,8 +191,10 @@ I found all of this by disassembling the driver.
 
 *iBook Firmware Update 4.1.7* comes as a MacBinary-wrapped, self-mounting disk image. Inside are two files:
 
-- **`iBook Firmware Updater`**, the Mac OS 9 app. It checks the firmware file's version line (`\ 000417F4 20010320`) and compares it with the version in the ROM's boot block, refusing if they're the same. Then it copies the firmware file into the System Folder, tells Open Firmware to boot from it, and leaves an item in Startup Items to check the result afterwards.
+- **`iBook Firmware Updater`**, the Mac OS 9 app. It checks the firmware file's version line (`\ 000417F4 20010320`) and compares it with the version in the ROM's boot block, refusing if they're the same. Then it copies the firmware file into the System Folder, tells Open Firmware to boot from it, and leaves an item in Startup Items to check the result afterward.
 - **`iBook Firmware`**, which is a plain-text Forth program followed by the ROM data. When Open Firmware boots it, it checks the file's checksums, the model, that the power adapter is connected, and that flash writing is unlocked. Then it writes the main image, boot block, NVRAM and recovery image, in that order. It carries system-config entries for every model and picks the right one, and it keeps the machine's own Ethernet address and NVRAM.
+
+The "same version" refusal is only in the Mac OS 9 app, not in the Forth program. So loading `iBook Firmware` straight from Open Firmware, which joevt suggested, should skip that check and Mac OS 9 altogether. The flash would still need unlocking with Command + Power, and the power adapter would still have to be connected. I haven't tested this.
 
 The images inside are byte-for-byte what an iBook Clamshell on 4.1.7f4 has, which is why the build can start from the updater and doesn't need anyone's ROM dump.
 
@@ -180,7 +207,7 @@ The images inside are byte-for-byte what an iBook Clamshell on 4.1.7f4 has, whic
 | Search the ROM for resolution tables like `03 20 02 58` | The Open Firmware image is compressed, so you won't find anything by searching the raw ROM. |
 | The Snow iBook's ROM would show how XGA is done | Its Rage driver is identical, and its startup code is 800×600 too. The Snow does XGA with a completely different chip (a Mobility Radeon). |
 | You'll need a tool to fix the checksums | The checksums are simple Adler-32, and my scripts handle them. |
-| Flash with `flashrom -p anymem` | That isn't a real flashrom option. I flashed with Apple's own updater, modified, and used joevt's Mac OS X build of flashrom to dump the ROM. |
+| Flash with `flashrom -p anymem` | `anymem` is a read-only option in joevt's fork of flashrom. It's good for dumping the ROM, but it can't write. I flashed with Apple's own updater, modified, and used joevt's Mac OS X build of flashrom to dump the ROM. |
 | The Clamshell doesn't support XGA | The driver already had XGA profiles, timings and resolution lists, for Apple's 14.1" panels. |
 
 ---
@@ -199,9 +226,9 @@ Writing with flashrom wasn't an option, though joevt's Mac OS X build of it was 
 
 ### 5.3 Flash 1, and the wrong ROM
 
-The flash went fine. But a dump afterwards (with joevt's flashrom build) showed the iBook had actually been running Boot ROM **3.1.2f4**, from 1999. The 4.1.7 dump I'd been working from came from a different iBook. Now the chip was a mix: a 3.1.2 boot block and recovery image, with a 4.1.7-based XGA main image.
+The flash went fine. But a dump afterward (with joevt's flashrom build) showed the iBook had actually been running Boot ROM **3.1.2f4**, from 1999. The 4.1.7 dump I'd been working from came from a different iBook. Now the chip was a mix: a 3.1.2 boot block and recovery image, with a 4.1.7-based XGA main image.
 
-The updater had also said "firmware was not updated". That turned out to be my own bug: my patch to accept the same version also broke the check it runs afterwards. Patching the decision before the flash instead fixed it.
+The updater had also said "firmware was not updated". That turned out to be my own bug: my patch to accept the same version also broke the check it runs afterward. Patching the decision before the flash instead fixed it.
 
 I decided to move the machine properly to 4.1.7 rather than rebuild everything on 3.1.2.
 
@@ -227,13 +254,13 @@ Mac OS 9 now came up at 1024×768 by default, but the picture was still noisy.
 
 It turned out Mac OS X wasn't using the ROM driver at all. It loaded its own copy from disk (version 1.0b58), which knew nothing about XGA. So I renamed the device in the ROM, so that nothing on disk would match.
 
-That backfired: Mac OS X ended up with no driver at all, just a dim, 256-colour startup framebuffer with no brightness control. And Mac OS 9 was still noisy.
+That backfired: Mac OS X ended up with no driver at all, just a dim, 256-color startup framebuffer with no brightness control. And Mac OS 9 was still noisy.
 
 ### 5.8 The noise was the cable
 
 A photo of that bare framebuffer was the clue. The geometry was perfect, but it had the same speckle and streaks. At that point no OS driver was involved at all, so it had to be the signal. My first attempt had used a DIY cable, so I switched to an off-the-shelf XGA cable.
 
-**Mac OS 9 was perfect from then on**: 1024×768, millions of colours, acceleration.
+**Mac OS 9 was perfect from then on**: 1024×768, millions of colors, acceleration.
 
 ### 5.9 Fix 6: weak imports
 
@@ -300,7 +327,7 @@ Kernel loadable modules in backtrace: com.apple.driver.ndrv.ATY,RageM_Lp.0x40507
 ```
 
 Working back from that:
-- **Where:** the crash was in the driver's register-read helper (code `0x17E4`), called while the driver was initialising.
+- **Where:** the crash was in the driver's register-read helper (code `0x17E4`), called while the driver was initializing.
 - **The address:** `0x917FFCE0` is the chip's base address (`0x91000000`), plus the register block (`0x7FFC00`), plus the chip-ID register (`0xE0`). It's a *physical* address, and Mac OS X has nothing mapped there.
 - **Where it came from:** the routine at code `0x3634`, which reads the base address straight out of PCI config space. That works in Mac OS 9, where hardware is mapped 1:1. It doesn't in Mac OS X.
 - **How Apple fixed it:** Tiger's own build of the driver replaced that routine with a lookup of the *logical* address in the `AAPL,address` property. That explained a big chunk of code I'd seen differ between the two versions.
@@ -327,6 +354,7 @@ Fix 10 is fix 9 plus the register fix, with the 2026 date, and its driver is ide
 
 ## 6. Things I learned
 
+- **Look for existing tools first.** joevt's [OpenBIOSStuff](https://github.com/joevt/OpenBIOSStuff) already handled Mac ROM FCode, and I didn't find it until after v1.0.
 - **Check the ROM dump came from your machine.** My first build used a dump from a different iBook. A dump of my own chip before flashing would have caught it straight away.
 - **Patch where the decision is made.** My first updater patch changed a shared helper, and broke the after-flash check too.
 - **Read FCode carefully.** `b(constant)` takes its value *before* the token. Getting that backwards briefly made it look like the firmware and the driver disagreed about the register layout.

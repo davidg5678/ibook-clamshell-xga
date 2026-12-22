@@ -27,7 +27,7 @@ From [Releases](../../releases):
 - **`clamshell_xga_v1.0_full.bin`**: a full 1 MB ROM image, for reference. Don't write this one straight to a chip: its MAC address is blank.
 - **`ibook-restore-stock-4.1.7.zip`**: puts Apple's original firmware back.
 
-[docs/FLASHING.md](docs/FLASHING.md) walks you through the ROM flashing process. Your iBook needs to be on Boot ROM 4.1.7f4 (Apple's last firmware update) and plugged in. Then, in Mac OS 9, you run the updater, restart holding Command + Power until you hear a long tone, and let it finish. Afterwards the updater will claim the firmware "was not updated". But it was, just click Cancel, and you should be all set for XGA!
+[docs/FLASHING.md](docs/FLASHING.md) walks you through the ROM flashing process. Your iBook needs to be on Boot ROM 4.1.7f4 (Apple's last firmware update) and plugged in. Then, in Mac OS 9, you run the updater, restart holding Command + Power until you hear a long tone, and let it finish. Afterward the updater will claim the firmware "was not updated". But it was, just click Cancel, and you should be all set for XGA!
 
 If you'd rather build this project yourself, you'll need Python 3 and Apple's *iBook Firmware Update 4.1.7*. Then run:
 
@@ -42,7 +42,7 @@ You'll get the same files as the release, byte for byte. The script checks again
 
 ## What I've changed in the ROM
 
-This new ROM tweaks the panel settings the firmware uses at startup, and also the display driver built into the ROM. The driver now knows about 1024×768 for every 12.1" panel it might detect, offers it as the default resolution, and claims a newer version number than the drivers on disk, so both Mac OS 9 and Mac OS X use it. The full list of changes, is available in [the writeup](docs/WRITEUP.md#2-what-the-firmware-changes) here.
+This new ROM tweaks the panel settings the firmware uses at startup, and also the display driver built into the ROM. The driver now knows about 1024×768 for every 12.1" panel it might detect, and offers it as the default resolution. It also claims a newer version number, which is what Mac OS 9 goes by, and a newer date, which is what Mac OS X goes by, so both use it instead of the drivers on disk. The full list of changes, is available in [the writeup](docs/WRITEUP.md#2-what-the-firmware-changes) here.
 
 ## Known issues
 
@@ -66,7 +66,7 @@ Apple wrote the original firmware, the updater and the drivers this project buil
 - The people on [LiveJournal](https://ibookmod.livejournal.com/), who helped develop the original FireWire iBook XGA mod many years ago.
 - [flashrom](https://www.flashrom.org/), in particular, joevt's build for Mac OS X Tiger, which I used to dump the stock iBook ROM.
 - [Capstone](https://www.capstone-engine.org/), for disassembling the PowerPC driver code
-- 
+- [joevt](https://github.com/joevt), for explaining how the FCode images are organized, and for [OpenBIOSStuff](https://github.com/joevt/OpenBIOSStuff), which converts Mac ROM FCode to readable Forth.
 
 ## License
 

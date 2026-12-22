@@ -2,9 +2,9 @@
 
 ## The iBook side
 
-The iBook G3 Clamshell (Apple called it P1) has an ATI Rage Mobility-L with 4 MB of video memory, and drives its screen over a single LVDS channel at 18-bit colour. The stock panel is 12.1" 800×600, running at 40 MHz.
+The iBook G3 Clamshell (Apple called it P1) has an ATI Rage Mobility-L with 4 MB of video memory, and drives its screen over a single LVDS channel at 18-bit color. The stock panel is 12.1" 800×600, running at 40 MHz.
 
-There's enough video memory for 1024×768 in millions of colours (that takes 3 MB), so no compromises there.
+There's enough video memory for 1024×768 in millions of colors (that takes 3 MB), so no compromises there.
 
 ## The panel and cable
 
@@ -16,7 +16,7 @@ You don't need to worry about which panel the iBook *thinks* is connected. The d
 
 ## Don't skimp on the cable
 
-At 65 MHz the LVDS signals are a lot fussier than at the stock 40 MHz. My first attempt used a DIY cable, and it gave a noisy picture: speckle everywhere, and streaks trailing off bright edges. It looked exactly like a driver bug, and I spent a while chasing it in the firmware before realising it was the cable. My second attempt, with an off-the-shelf XGA cable, fixed it completely.
+At 65 MHz the LVDS signals are a lot fussier than at the stock 40 MHz. My first attempt used a DIY cable, and it gave a noisy picture: speckle everywhere, and streaks trailing off bright edges. It looked exactly like a driver bug, and I spent a while chasing it in the firmware before realizing it was the cable. My second attempt, with an off-the-shelf XGA cable, fixed it completely.
 
 If you see noise, look at the cabling before anything else. If you're making your own, keep the pairs twisted all the way to the connectors, shield them, keep them short and the same length, and route them away from the backlight driver.
 

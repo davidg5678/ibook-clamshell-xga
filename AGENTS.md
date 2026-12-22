@@ -13,7 +13,7 @@ You need Apple's *iBook Firmware Update 4.1.7* in `input/` (see the README for w
 ## Things to keep in mind
 
 - Run Python as `python3 -I`. Only the standard library is needed (plus capstone for `tools/ppcdis.py`).
-- Never change the size of anything in the ROM. Every edit replaces bytes with the same number of bytes, and checks the old bytes first (`put()` in `build_xga_rom.py`). Keep it that way, and log each edit.
+- Keep ROM edits the same size by default. Resizing an FCode image is possible but untried here, and it means fixing up links, lengths and checksums (see DEVELOPING.md), so ask before doing it. Every edit checks the old bytes first (`put()` in `build_xga_rom.py`). Keep it that way, and log each edit.
 - If you add a change, teach `verify_xga_rom.py` about it, so it can still prove nothing else moved.
 - Packages only ever flash the main image. Don't change that: Apple's recovery image is everyone's way back.
 - Don't commit Apple's files or anything personal: ROM dumps (they contain a MAC address), Apple's updater, Tiger's `ATIDriver`, built packages, photos, logs. That's why `input/`, `out/` and `private/` are ignored.

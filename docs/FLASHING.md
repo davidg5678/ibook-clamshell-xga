@@ -40,7 +40,7 @@ The startup screen should now be crisp at 1024×768.
 ## 4. Check it
 
 - If you made a backup, dump the ROM again and run `check_dump.py` on it. The main image should now say `XGA 1024x768 (v1.0, fix 10)`, and the rest should still say stock 4.1.7f4.
-- In Mac OS 9, the Monitors control panel should offer 1024×768 (the default) and 800×600, up to millions of colours.
+- In Mac OS 9, the Monitors control panel should offer 1024×768 (the default) and 800×600, up to millions of colors.
 - In Mac OS X there's nothing to install. If it misbehaves on the first start, reset PRAM (hold Command-Option-P-R at the chime until it chimes again). If you've got SSH set up ([SSH_TO_OLD_MACS.md](SSH_TO_OLD_MACS.md)), `ssh ibook 'sh -s' < ibook/xga_check.sh` gives you a quick report.
 - **Sleep:** Mac OS 9 sleeps and wakes fine. My iBook won't wake from sleep in Mac OS X, which I think is down to my machine rather than the ROM. If yours has the same trouble, set Energy Saver to never sleep.
 
